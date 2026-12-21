@@ -1,5 +1,5 @@
 // Composition root: the only place concrete implementations are chosen and wired.
-import type { LLMProvider } from './ai/provider.js';
+import { createProvider, type LLMProvider } from './ai/provider.js';
 import { ChatService } from './chat/service.js';
 import { createLimiter, type Limiter } from './chat/rateLimit.js';
 import type { Broadcaster } from './ports.js';
@@ -10,6 +10,7 @@ import { createSimulator, type Simulator } from './sim/simulator.js';
 export type Deps = { llm?: LLMProvider; broadcaster?: Broadcaster; authLimiter?: Limiter };
 export type Container = {
   hub: Hub; // concrete type only for the ws server; services take Broadcaster
+  llm: LLMProvider;
   chat: ChatService;
   authLimiter: Limiter;
   simulator(matchId: string): Simulator;
@@ -20,10 +21,12 @@ export type Container = {
 export function buildContainer(deps: Deps = {}): Container {
   const hub = new Hub();
   const out: Broadcaster = deps.broadcaster ?? hub;
+  const llm = deps.llm ?? createProvider(process.env);
   const sims = new Map<string, Simulator>();
   return {
     hub,
-    chat: new ChatService(out, createLimiter(5, 10_000), deps.llm),
+    llm,
+    chat: new ChatService(out, createLimiter(5, 10_000), llm),
     authLimiter: deps.authLimiter ?? createLimiter(10, 60_000),
     start() {
       const stops = [startPredictions(out)];

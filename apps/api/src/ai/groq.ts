@@ -1,0 +1,31 @@
+import type { LLMProvider } from './provider.js';
+
+type Opts = { apiKey: string; model?: string; fetchFn?: typeof fetch };
+
+export class GroqProvider implements LLMProvider {
+  constructor(private o: Opts) {}
+
+  async complete(req: Parameters<LLMProvider['complete']>[0]): Promise<string> {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), req.timeoutMs ?? 4000);
+    try {
+      const res = await (this.o.fetchFn ?? fetch)('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        signal: ctl.signal,
+        headers: { authorization: `Bearer ${this.o.apiKey}`, 'content-type': 'application/json' },
+        body: JSON.stringify({
+          model: this.o.model ?? 'llama-3.3-70b-versatile',
+          temperature: 0,
+          messages: [{ role: 'system', content: req.system }, { role: 'user', content: req.user }],
+          ...(req.json ? { response_format: { type: 'json_object' } } : {}),
+        }),
+      });
+      if (!res.ok) throw new Error(`llm http ${res.status}`);
+      const content = ((await res.json()) as { choices?: { message?: { content?: unknown } }[] }).choices?.[0]?.message?.content;
+      if (typeof content !== 'string') throw new Error('llm bad response');
+      return content;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+}
