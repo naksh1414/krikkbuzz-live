@@ -1,0 +1,37 @@
+import { EventEmitter } from 'node:events';
+import { pool } from '../db/pool.js';
+import type { Ball } from './types.js';
+
+export const ballEvents = new EventEmitter();
+
+const COLS = `match_id AS "matchId", seq, cycle, innings, over, ball_in_over AS "ballInOver", legal,
+  runs_bat AS "runsBat", extras, extra_type AS "extraType", wicket, batter, bowler, commentary`;
+
+export async function appendBall(matchId: string, b: Omit<Ball, 'seq' | 'matchId' | 'commentary'>): Promise<Ball> {
+  const c = await pool.connect();
+  let ball: Ball;
+  try {
+    await c.query('BEGIN');
+    await c.query('SELECT 1 FROM matches WHERE id=$1 FOR UPDATE', [matchId]); // serialises seq allocation
+    const { rows } = await c.query(
+      `INSERT INTO balls (match_id, seq, cycle, innings, over, ball_in_over, legal, runs_bat, extras, extra_type, wicket, batter, bowler)
+       VALUES ($1, (SELECT COALESCE(MAX(seq),0)+1 FROM balls WHERE match_id=$1), $2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+       RETURNING ${COLS}`,
+      [matchId, b.cycle, b.innings, b.over, b.ballInOver, b.legal, b.runsBat, b.extras, b.extraType, b.wicket, b.batter, b.bowler],
+    );
+    ball = rows[0];
+    await c.query('COMMIT');
+  } catch (e) {
+    await c.query('ROLLBACK').catch(() => {});
+    throw e;
+  } finally {
+    c.release();
+  }
+  ballEvents.emit('ball', ball); // after commit
+  return ball;
+}
+
+export async function ballsSince(matchId: string, since: number): Promise<Ball[]> {
+  const { rows } = await pool.query(`SELECT ${COLS} FROM balls WHERE match_id=$1 AND seq>$2 ORDER BY seq`, [matchId, since]);
+  return rows;
+}
