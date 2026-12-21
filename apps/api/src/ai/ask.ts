@@ -21,6 +21,7 @@ export async function answerQuestion(q: string, stats: Stats, llm: LLMProvider):
       system: SYSTEM,
       user: `STATS:\n${JSON.stringify(stats)}\n\n<question>${q.replaceAll('<', '')}</question>`,
       timeoutMs: 8000,
+      priority: 'ask',
     });
   } catch {
     return BUSY; // provider down or rate limited: not the same as "data cannot answer"

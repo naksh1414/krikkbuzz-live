@@ -1,6 +1,7 @@
 // Composition root: the only place concrete implementations are chosen and wired.
 import { startCommentary } from './ai/commentary.js';
 import { startSummaries } from './ai/summary.js';
+import { LlmBudget } from './ai/budget.js';
 import { createProvider, type LLMProvider } from './ai/provider.js';
 import { ChatService } from './chat/service.js';
 import { config } from './config.js';
@@ -26,7 +27,7 @@ export type Container = {
 export function buildContainer(deps: Deps = {}): Container {
   const hub = new Hub();
   const out: Broadcaster = deps.broadcaster ?? hub;
-  const llm = deps.llm ?? createProvider(process.env);
+  const llm = deps.llm ?? new LlmBudget(createProvider(process.env));
   const sims = new Map<string, Simulator>();
   return {
     hub,

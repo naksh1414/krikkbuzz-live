@@ -1,7 +1,8 @@
+import type { Priority } from './budget.js';
 import { GroqProvider } from './groq.js';
 
 export interface LLMProvider {
-  complete(o: { system: string; user: string; json?: boolean; timeoutMs?: number }): Promise<string>;
+  complete(o: { system: string; user: string; json?: boolean; timeoutMs?: number; priority?: Priority }): Promise<string>;
 }
 
 // used when no key is configured: every caller takes its fallback path, no network

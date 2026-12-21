@@ -20,7 +20,7 @@ export const templateHighlights = (s: Stats): string[] => [
 
 async function highlights(llm: LLMProvider, stats: Stats, timeoutMs: number): Promise<string[]> {
   try {
-    const raw = await llm.complete({ system: SYSTEM, user: `STATS:\n${JSON.stringify(stats)}`, json: true, timeoutMs });
+    const raw = await llm.complete({ system: SYSTEM, user: `STATS:\n${JSON.stringify(stats)}`, json: true, timeoutMs, priority: 'summary' });
     const h = shape.parse(JSON.parse(raw)).highlights;
     return h.every((x) => numbersGrounded(x, stats)) ? h : templateHighlights(stats);
   } catch {
