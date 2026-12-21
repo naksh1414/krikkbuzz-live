@@ -19,7 +19,7 @@ export function MatchList() {
           {/* Cross-zone: plain anchor on purpose */}
           <a className="card" href={`/match/${m.id}`}>
             <span><strong>{m.title}</strong> <span className="muted">{m.status}</span></span>
-            <span className="num">{m.score ?? ''}</span>
+            <span className="num">{m.score ? `${m.score.runs}/${m.score.wickets} (${m.score.overs})` : ''}</span>
           </a>
         </li>
       ))}

@@ -63,4 +63,13 @@ describe('commentary', () => {
     expect(sent[0][1].text).toContain('WICKET');
     expect(JSON.parse(user)).toMatchObject({ batter: 'Rohit', wicket: true });
   });
+  it('prompt gives 1-based over and ball, asks for at most 12 words', async () => {
+    let seen = { system: '', user: '' };
+    stop = startCommentary({ complete: async (o) => { seen = o; return 'Rohit goes for 8 on the eighth over'; } }, out);
+    await appendBall('demo', nb({ over: 7, ballInOver: 3 }));
+    await waitFor(() => sent.length === 1);
+    expect(JSON.parse(seen.user)).toMatchObject({ over: 8, ballInOver: 3 });
+    expect(seen.system).toMatch(/at most 12 words/);
+    expect(seen.system).toMatch(/1-based/i);
+  });
 });

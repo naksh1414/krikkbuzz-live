@@ -51,7 +51,13 @@ describe('buildStats', () => {
     expect(s.topWicketTaker).toEqual({ name: 'Babar', wickets: 1 });
     expect(s.batters.find((b) => b.name === 'Rohit')).toEqual({ name: 'Rohit', runs: 11, balls: 3, fours: 1, sixes: 1 });
     expect(s.extras).toBe(1);
-    expect(s.recentOvers[0]).toMatchObject({ over: 0, runs: 14 });
+    expect(s.scope).toMatch(/cycle 0.*both innings/);
+    expect(s.wicketsFallen).toBe(1);
+    expect(s.inningsScores).toMatchObject([{ innings: 1, runs: 14, wickets: 1, overs: '0.5', runRate: 16.8 }]);
+  });
+  it('keeps top 3 batters only', async () => {
+    for (const [i, n] of ['A', 'B', 'C', 'D'].entries()) await appendBall('demo', nb({ batter: n, runsBat: 6 - i, ballInOver: i + 1 }));
+    expect((await buildStats('demo')).batters.map((b) => b.name)).toEqual(['A', 'B', 'C']);
   });
   it('empty match', async () => {
     const s = await buildStats('demo');
@@ -70,6 +76,13 @@ describe('ask', () => {
     expect(r.body.answer).toContain('11');
     expect(seen.user).toContain('<question>who is the top scorer?</question>');
     expect(seen.user).toContain('"topScorer"');
+  });
+  it('plausible answer naming top scorer with his runs is grounded', async () => {
+    await seed();
+    reply = async () => 'Rohit is the top scorer with 11 runs off 3 balls, including 1 four and 1 six.';
+    expect((await ask(token, 'who is the top scorer?')).body.answer).toContain('Rohit is the top scorer');
+    reply = async () => '1 wicket has fallen, 14 runs in 0.5 overs at a run rate of 16.8.';
+    expect((await ask(token, 'how many wickets?')).body.answer).toContain('1 wicket');
   });
   it('invented number, REFUSE, llm error, empty output all give the refusal', async () => {
     await seed();

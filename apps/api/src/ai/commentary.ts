@@ -7,7 +7,8 @@ import type { LLMProvider } from './provider.js';
 
 const SYSTEM =
   'You are a cricket commentator. Write one short sentence of commentary for the delivery described by the JSON. ' +
-  'Use only facts in the JSON; do not mention any number that is not in it. Plain text only.';
+  'Use only facts in the JSON; do not mention any number that is not in it. Plain text only, at most 12 words. ' +
+  'over and ballInOver are 1-based (over 8 is the eighth over, ballInOver 3 is the third ball).';
 const MAX_INFLIGHT = 4; // shortcut: bursts (admin simulate) beyond this use the template; add a real queue if LLM latency matters
 
 export function templateCommentary(b: Ball): string {
@@ -20,7 +21,7 @@ export function templateCommentary(b: Ball): string {
   return `${b.batter} takes ${b.runsBat} off ${b.bowler}.`;
 }
 
-const row = ({ commentary: _c, ...r }: Ball) => r;
+const row = ({ commentary: _c, ...r }: Ball) => ({ ...r, over: r.over + 1 }); // stored over is 0-based
 
 async function generate(llm: LLMProvider, b: Ball, timeoutMs: number): Promise<string> {
   let timer: NodeJS.Timeout | undefined;

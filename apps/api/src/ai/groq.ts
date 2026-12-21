@@ -16,6 +16,8 @@ export class GroqProvider implements LLMProvider {
         body: JSON.stringify({
           model: this.o.model ?? 'openai/gpt-oss-20b',
           temperature: 0,
+          // reasoning models spend seconds thinking by default, longer than our timeouts
+          ...((this.o.model ?? 'openai/gpt-oss-20b').startsWith('openai/gpt-oss') ? { reasoning_effort: 'low' } : {}),
           messages: [{ role: 'system', content: req.system }, { role: 'user', content: req.user }],
           ...(req.json ? { response_format: { type: 'json_object' } } : {}),
         }),
