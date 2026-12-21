@@ -1,0 +1,16 @@
+const need = (k: string): string => {
+  const v = process.env[k];
+  if (!v) throw new Error(`missing env ${k}`);
+  return v;
+};
+
+export const config = {
+  databaseUrl: need('DATABASE_URL'),
+  jwtSecret: need('JWT_SECRET'),
+  adminEmail: need('ADMIN_EMAIL'),
+  adminPassword: need('ADMIN_PASSWORD'),
+  llmProvider: process.env.LLM_PROVIDER ?? 'groq',
+  groqApiKey: process.env.GROQ_API_KEY ?? '',
+  tickMs: Number(process.env.TICK_MS ?? 3000),
+  port: Number(process.env.PORT ?? 3001),
+};
