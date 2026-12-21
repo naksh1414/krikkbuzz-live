@@ -6,3 +6,4 @@ export * from './useMatchSocket';
 export * from './useAsync';
 export * from './Nav';
 export * from './ErrorBoundary';
+export * from './scorecard';

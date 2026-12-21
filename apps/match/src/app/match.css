@@ -1,0 +1,11 @@
+.score-main { font-family: var(--font-display); font-size: var(--fs-score); line-height: var(--lh-tight); font-weight: var(--fw-bold); }
+.tick { display: inline-block; animation: tick var(--dur-base) var(--ease-out); }
+@keyframes tick { from { transform: translateY(0.25em); opacity: 0; } }
+.feed { list-style: none; padding: 0; display: grid; gap: var(--sp-2); }
+.ball { display: flex; gap: var(--sp-3); align-items: center; padding: var(--sp-3); animation: enter var(--dur-base) var(--ease-out); }
+@keyframes enter { from { transform: translateY(-0.5rem); opacity: 0; } }
+.chip { flex: none; display: grid; place-items: center; min-width: 2.5rem; height: 2.5rem; border-radius: var(--r-pill);
+  background: var(--c-surface-2); font-weight: var(--fw-bold); }
+.chip.boundary { background: var(--c-boundary); color: var(--c-on-accent); }
+.chip.wicket { background: var(--c-wicket); color: var(--c-on-live); }
+.chat-log { max-height: 16rem; overflow-y: auto; margin-bottom: var(--sp-3); }
