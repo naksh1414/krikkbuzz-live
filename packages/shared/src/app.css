@@ -1,0 +1,35 @@
+/* Shared component styles for all zones. Needs @krik/design tokens + base. */
+.page { max-width: var(--content-max); margin: 0 auto; padding: var(--sp-4) var(--gutter) var(--sp-7); }
+.nav { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap;
+  padding: var(--sp-2) var(--gutter); background: var(--c-surface); border-bottom: 1px solid var(--c-line);
+  position: sticky; top: 0; z-index: var(--z-nav); }
+.nav nav { display: flex; gap: var(--sp-2); align-items: center; flex-wrap: wrap; }
+.nav a, .link { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 var(--sp-3);
+  color: var(--c-text); text-decoration: none; font-weight: var(--fw-medium); border-radius: var(--r-sm); }
+.nav a:hover, .link:hover { background: var(--c-surface-2); }
+.link { background: none; border: 0; }
+.brand { font-family: var(--font-display); font-size: var(--fs-xl); font-weight: var(--fw-bold); color: var(--c-accent) !important; padding-left: 0 !important; }
+h1 { font-family: var(--font-display); font-size: var(--fs-2xl); line-height: var(--lh-tight); margin: var(--sp-4) 0; }
+h2 { font-size: var(--fs-lg); margin: 0 0 var(--sp-3); }
+.card { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-md); padding: var(--sp-4); box-shadow: var(--shadow-1); }
+.stack { display: grid; gap: var(--sp-4); }
+.grid2 { display: grid; gap: var(--sp-4); }
+@media (min-width: 48rem) { .grid2 { grid-template-columns: 3fr 2fr; align-items: start; } }
+.btn { min-height: var(--tap); padding: 0 var(--sp-5); border: 0; border-radius: var(--r-md); background: var(--c-accent);
+  color: var(--c-on-accent); font-weight: var(--fw-bold); transition: transform var(--dur-fast) var(--ease-out); }
+.btn:active { transform: scale(0.97); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn.ghost { background: var(--c-surface-2); color: var(--c-text); }
+.field { display: grid; gap: var(--sp-1); margin-bottom: var(--sp-3); }
+.field input, .row-input input { min-height: var(--tap); padding: 0 var(--sp-3); border: 1px solid var(--c-line);
+  border-radius: var(--r-sm); background: var(--c-bg); }
+.row-input { display: flex; gap: var(--sp-2); }
+.row-input input { flex: 1; min-width: 0; }
+.alert { padding: var(--sp-3); border-radius: var(--r-sm); border: 1px solid var(--c-live); color: var(--c-live); margin: var(--sp-3) 0; }
+.banner { padding: var(--sp-2) var(--sp-3); background: var(--c-warn); color: var(--c-on-accent); border-radius: var(--r-sm); }
+.muted { color: var(--c-text-muted); }
+.list { list-style: none; padding: 0; display: grid; gap: var(--sp-2); }
+.list a.card { display: flex; justify-content: space-between; gap: var(--sp-3); text-decoration: none; color: inherit; min-height: var(--tap); }
+.skeleton { background: var(--c-surface-2); border-radius: var(--r-md); min-height: 4rem; animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.5; } }
+.live-dot { display: inline-block; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--c-live); margin-right: var(--sp-2); }
