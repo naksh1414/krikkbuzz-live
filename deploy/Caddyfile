@@ -1,0 +1,32 @@
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	# flush_interval -1: no response buffering (live feed + websocket); upgrades pass through
+	handle /api/* {
+		reverse_proxy api:4000 {
+			flush_interval -1
+		}
+	}
+	handle /ws* {
+		reverse_proxy api:4000 {
+			flush_interval -1
+		}
+	}
+	handle /match* {
+		reverse_proxy match:3001
+	}
+	handle /play* {
+		reverse_proxy play:3002
+	}
+	handle {
+		reverse_proxy shell:3000
+	}
+}
