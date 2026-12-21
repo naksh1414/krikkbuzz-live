@@ -1,0 +1,133 @@
+import { beforeAll, beforeEach, afterAll, afterEach, describe, expect, it } from 'vitest';
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
+import WebSocket from 'ws';
+
+process.env.DATABASE_URL = 'postgres://krik:krik@localhost:5433/krik_test';
+process.env.JWT_SECRET = 'test-secret';
+process.env.ADMIN_EMAIL = 'admin@test.local';
+process.env.ADMIN_PASSWORD = 'adminpass1';
+
+const { migrate } = await import('../src/db/migrate.js');
+const { pool } = await import('../src/db/pool.js');
+const { appendBall, ballsSince } = await import('../src/matches/ballStore.js');
+const { attachWs } = await import('../src/realtime/wsServer.js');
+
+const nb = (runsBat = 0) => ({ cycle: 0, innings: 1 as const, over: 0, ballInOver: 1, legal: true, runsBat, extras: 0, extraType: null, wicket: false, batter: 'a', bowler: 'b' });
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+let server: http.Server;
+let port: number;
+const open: WebSocket[] = [];
+
+async function start(opts?: Parameters<typeof attachWs>[1]) {
+  server = http.createServer();
+  attachWs(server, opts);
+  await new Promise<void>((r) => server.listen(0, r));
+  port = (server.address() as AddressInfo).port;
+}
+function client(q: string) {
+  const ws = new WebSocket(`ws://localhost:${port}/ws?${q}`);
+  const msgs: any[] = [];
+  ws.on('message', (d) => msgs.push(JSON.parse(String(d))));
+  open.push(ws);
+  return { ws, msgs, opened: new Promise<void>((r) => ws.on('open', () => r())) };
+}
+const waitFor = async (f: () => boolean, ms = 2000) => { const t = Date.now(); while (!f() && Date.now() - t < ms) await sleep(5); };
+
+beforeAll(migrate);
+beforeEach(async () => {
+  await pool.query('TRUNCATE users, matches, balls, predictions, chat_messages, summaries RESTART IDENTITY CASCADE');
+  await migrate();
+});
+afterEach(async () => {
+  open.splice(0).forEach((w) => w.terminate());
+  await new Promise((r) => server.close(r));
+});
+afterAll(() => pool.end());
+
+describe('ws replay', () => {
+  it('replays 1..5 then live 6 in order', async () => {
+    for (let i = 0; i < 5; i++) await appendBall('demo', nb());
+    await start();
+    const c = client('matchId=demo&since=0');
+    await waitFor(() => c.msgs.length === 5);
+    await appendBall('demo', nb());
+    await waitFor(() => c.msgs.length === 6);
+    expect(c.msgs.map((m) => m.seq)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(c.msgs.every((m) => m.type === 'ball')).toBe(true);
+  });
+
+  it('ball inserted while replay query pending: no gap, no duplicate', async () => {
+    await appendBall('demo', nb());
+    await appendBall('demo', nb());
+    await start({
+      ballsSince: async (m, s) => { const r = await ballsSince(m, s); await sleep(150); return r; }, // snapshot taken, then delay
+    });
+    const c = client('matchId=demo&since=0');
+    await c.opened;
+    await sleep(40);
+    await appendBall('demo', nb()); // lands while replay is stalled
+    await waitFor(() => c.msgs.length >= 3);
+    await sleep(250);
+    expect(c.msgs.map((m) => m.seq)).toEqual([1, 2, 3]);
+  });
+
+  it('duplicate case: insert before the delayed query runs', async () => {
+    await appendBall('demo', nb());
+    await start({
+      ballsSince: async (m, s) => { await sleep(100); return ballsSince(m, s); }, // snapshot after insert
+    });
+    const c = client('matchId=demo&since=0');
+    await c.opened;
+    await sleep(30);
+    await appendBall('demo', nb());
+    await sleep(300);
+    expect(c.msgs.map((m) => m.seq)).toEqual([1, 2]);
+  });
+
+  it('since beyond max: silence, then next ball arrives; reconnect gets only newer', async () => {
+    for (let i = 0; i < 3; i++) await appendBall('demo', nb());
+    await start();
+    const c = client('matchId=demo&since=99');
+    await c.opened;
+    await sleep(100);
+    expect(c.msgs).toEqual([]);
+    await appendBall('demo', nb());
+    await waitFor(() => c.msgs.length === 1);
+    expect(c.msgs[0].seq).toBe(4);
+    const d = client('matchId=demo&since=4');
+    await d.opened;
+    await appendBall('demo', nb());
+    await waitFor(() => d.msgs.length === 1);
+    expect(d.msgs.map((m) => m.seq)).toEqual([5]);
+  });
+
+  it('50 clients all get a ball within 1000ms', async () => {
+    await start();
+    const cs = Array.from({ length: 50 }, () => client('matchId=demo&since=0'));
+    await Promise.all(cs.map((c) => c.opened));
+    await sleep(100);
+    const t = Date.now();
+    await appendBall('demo', nb());
+    await waitFor(() => cs.every((c) => c.msgs.length === 1), 1000);
+    expect(cs.every((c) => c.msgs.length === 1)).toBe(true);
+    expect(Date.now() - t).toBeLessThan(1000);
+  });
+
+  it('missing matchId closes 1008', async () => {
+    await start();
+    const c = client('since=0');
+    const code = await new Promise<number>((r) => c.ws.on('close', (n) => r(n)));
+    expect(code).toBe(1008);
+  });
+
+  it('rooms are per match', async () => {
+    await start();
+    const c = client('matchId=other&since=0');
+    await c.opened;
+    await appendBall('demo', nb());
+    await sleep(100);
+    expect(c.msgs).toEqual([]);
+  });
+});
