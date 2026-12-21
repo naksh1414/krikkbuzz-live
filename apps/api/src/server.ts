@@ -10,5 +10,6 @@ await migrate();
 const container = buildContainer();
 const server = http.createServer(buildApp({ container }));
 attachWs(server, { hub: container.hub });
+container.start();
 startSimulator('demo', config.tickMs, container.simulator('demo'));
 server.listen(config.port, () => console.log(`api on :${config.port}`));
