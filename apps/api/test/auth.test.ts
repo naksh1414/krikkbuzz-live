@@ -84,11 +84,19 @@ describe('seed', () => {
 });
 
 describe('auth throttle', () => {
-  it('11th attempt in a minute from one ip gets 429, never a token', async () => {
+  it('11th wrong login for one email gets 429, never a token', async () => {
     const a = buildApp();
     let last = 0;
-    for (let i = 0; i < 11; i++) last = (await request(a).post('/api/auth/login').send({ email: 'x@y.com', password: 'wrongwrong' })).status;
+    for (let i = 0; i < 11; i++) last = (await request(a).post('/api/auth/login').send({ email: 'X@y.com', password: 'wrongwrong' })).status;
     expect(last).toBe(429);
-    expect((await request(a).post('/api/auth/signup').send(creds)).status).toBe(429);
+    expect((await request(a).post('/api/auth/login').send({ email: 'x@Y.com', password: 'wrongwrong' })).status).toBe(429);
+  });
+
+  it('30 distinct signups from one ip all succeed', async () => {
+    const a = buildApp();
+    for (let i = 0; i < 30; i++) {
+      const r = await request(a).post('/api/auth/signup').send({ ...creds, email: `fan${i}@b.com` });
+      expect(r.status).toBe(201);
+    }
   });
 });

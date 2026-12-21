@@ -20,7 +20,7 @@ export function buildApp(deps: Deps & { container?: Container } = {}): Express {
   });
   app.use(express.json({ limit: '10kb' }));
   app.get('/api/health', (_q, r) => { r.json({ status: 'ok' }); });
-  app.use('/api/auth', authRoutes(c.authLimiter));
+  app.use('/api/auth', authRoutes(c.authLimiter, c.authIpLimiter));
   app.use('/api/matches', matchRoutes(c));
   app.use('/api/matches', predictionRoutes);
   app.use('/api/matches', chatRoutes(c.chat));

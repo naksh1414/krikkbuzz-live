@@ -3,6 +3,7 @@ import { startCommentary } from './ai/commentary.js';
 import { startSummaries } from './ai/summary.js';
 import { createProvider, type LLMProvider } from './ai/provider.js';
 import { ChatService } from './chat/service.js';
+import { config } from './config.js';
 import { createLimiter, type Limiter } from './chat/rateLimit.js';
 import type { Broadcaster } from './ports.js';
 import { startPredictions } from './predictions/service.js';
@@ -15,6 +16,7 @@ export type Container = {
   llm: LLMProvider;
   chat: ChatService;
   authLimiter: Limiter;
+  authIpLimiter: Limiter;
   askLimiter: Limiter;
   simulator(matchId: string): Simulator;
   /** register ball-event listeners; returns stop */
@@ -32,6 +34,7 @@ export function buildContainer(deps: Deps = {}): Container {
     chat: new ChatService(out, createLimiter(5, 10_000), llm),
     askLimiter: createLimiter(10, 60_000),
     authLimiter: deps.authLimiter ?? createLimiter(10, 60_000),
+    authIpLimiter: createLimiter(config.authIpRatePerMin, 60_000),
     start() {
       const stops = [startPredictions(out), startCommentary(llm, out), startSummaries(llm, out)];
       return () => stops.forEach((s) => s());

@@ -16,10 +16,13 @@ const login = z.object({ email: z.string().max(254).refine(noNul), password: z.s
 // compared against when email unknown, so timing does not reveal existence
 const dummyHash = bcrypt.hashSync('dummy-password', 10);
 
-export function authRoutes(limiter: Limiter): Router {
+export function authRoutes(limiter: Limiter, ipLimiter: Limiter): Router {
   const authRoutes = Router();
-  // 10 attempts/min/ip across login and signup; slows password guessing and signup spam
-  authRoutes.use((q, r, next) => (limiter.allow(`auth:${q.ip}`) ? next() : void r.status(429).json({ error: 'too many attempts' })));
+  // 10 attempts/min per target email slows password guessing; loose per-ip backstop catches spray
+  authRoutes.use((q, r, next) => {
+    const email = String(q.body?.email ?? '').toLowerCase();
+    return limiter.allow(`auth:${email}`) && ipLimiter.allow(`authip:${q.ip}`) ? next() : void r.status(429).json({ error: 'too many attempts' });
+  });
 
   authRoutes.post('/signup', async (req, res) => {
     const p = signup.safeParse(req.body);
