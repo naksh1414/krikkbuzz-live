@@ -1,0 +1,2 @@
+# standalone: qa targets a running server and shares no code with the apps
+packages: []
