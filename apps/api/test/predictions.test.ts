@@ -12,7 +12,7 @@ const { pool } = await import('../src/db/pool.js');
 const { appendBall } = await import('../src/matches/ballStore.js');
 const { settleOver, startPredictions } = await import('../src/predictions/service.js');
 
-const app = buildApp();
+const app = buildApp({ authLimiter: { allow: () => true } });
 const nb = (o: Record<string, unknown> = {}) => ({ cycle: 0, innings: 1 as const, over: 0, ballInOver: 1, legal: true, runsBat: 0, extras: 0, extraType: null, wicket: false, batter: 'a', bowler: 'b', ...o });
 const bowlOver = async (over: number, runsEach: number, extra?: object) => {
   if (extra) await appendBall('demo', nb({ over, ...extra }));

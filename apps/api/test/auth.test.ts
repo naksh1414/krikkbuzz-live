@@ -11,7 +11,7 @@ const { migrate } = await import('../src/db/migrate.js');
 const { pool } = await import('../src/db/pool.js');
 const { requireAuth, requireRole } = await import('../src/auth/middleware.js');
 
-const app = buildApp();
+const app = buildApp({ authLimiter: { allow: () => true } }); // throttle tested separately below
 app.get('/t/admin', requireAuth, requireRole('admin'), (_q, r) => { r.json({ ok: true }); });
 
 const creds = { email: 'a@b.com', name: 'Al', password: 'password1' };
@@ -80,5 +80,15 @@ describe('seed', () => {
   it('demo match exists', async () => {
     const r = await pool.query("SELECT 1 FROM matches WHERE id='demo'");
     expect(r.rowCount).toBe(1);
+  });
+});
+
+describe('auth throttle', () => {
+  it('11th attempt in a minute from one ip gets 429, never a token', async () => {
+    const a = buildApp();
+    let last = 0;
+    for (let i = 0; i < 11; i++) last = (await request(a).post('/api/auth/login').send({ email: 'x@y.com', password: 'wrongwrong' })).status;
+    expect(last).toBe(429);
+    expect((await request(a).post('/api/auth/signup').send(creds)).status).toBe(429);
   });
 });

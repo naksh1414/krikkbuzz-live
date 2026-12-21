@@ -14,7 +14,7 @@ const { nextDelivery, advance, initialState } = await import('../src/sim/outcome
 const { startSimulator } = await import('../src/sim/simulator.js');
 const { createSeededRng } = await import('../src/sim/rng.js');
 
-const app = buildApp();
+const app = buildApp({ authLimiter: { allow: () => true } });
 beforeAll(migrate);
 beforeEach(async () => {
   await pool.query('TRUNCATE users, matches, balls, predictions, chat_messages, summaries RESTART IDENTITY CASCADE');
