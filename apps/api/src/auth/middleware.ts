@@ -4,9 +4,11 @@ import { verifyToken } from './jwt.js';
 
 export type AuthUser = { id: number; email: string; name: string; role: 'fan' | 'admin' };
 
-declare module 'express' {
-  interface Request {
-    user?: AuthUser;
+declare global {
+  namespace Express {
+    interface Request {
+      user?: AuthUser;
+    }
   }
 }
 
