@@ -1,0 +1,48 @@
+import { pool } from '../db/pool.js';
+import { ballsOfInnings, latestState } from '../matches/ballStore.js';
+import { scorecard } from '../matches/scorecard.js';
+
+export type Stats = {
+  score: ReturnType<typeof scorecard> & { innings: number };
+  topScorer: { name: string; runs: number } | null;
+  topWicketTaker: { name: string; wickets: number } | null;
+  batters: { name: string; runs: number; balls: number; fours: number; sixes: number }[];
+  bowlers: { name: string; wickets: number; runs: number; overs: string }[];
+  extras: number;
+  recentOvers: { innings: number; over: number; runs: number; wickets: number }[];
+};
+
+// stats cover the current cycle (the match now in progress); every figure comes from stored balls
+export async function buildStats(matchId: string): Promise<Stats> {
+  const cur = await latestState(matchId);
+  const cycle = cur?.last.cycle ?? 0;
+  const innings = cur?.last.innings ?? 1;
+  const args = [matchId, cycle];
+  const [score, bat, bowl, ex, overs] = await Promise.all([
+    ballsOfInnings(matchId, cycle, innings).then(scorecard),
+    pool.query(
+      `SELECT batter AS name, SUM(runs_bat)::int AS runs,
+              COUNT(*) FILTER (WHERE extra_type IS DISTINCT FROM 'wide')::int AS balls,
+              COUNT(*) FILTER (WHERE runs_bat=4)::int AS fours, COUNT(*) FILTER (WHERE runs_bat=6)::int AS sixes
+       FROM balls WHERE match_id=$1 AND cycle=$2 GROUP BY batter ORDER BY runs DESC, name`, args),
+    pool.query(
+      `SELECT bowler AS name, COUNT(*) FILTER (WHERE wicket)::int AS wickets,
+              SUM(runs_bat + CASE WHEN extra_type IN ('wide','noball') THEN extras ELSE 0 END)::int AS runs,
+              COUNT(*) FILTER (WHERE legal)::int AS legal
+       FROM balls WHERE match_id=$1 AND cycle=$2 GROUP BY bowler ORDER BY wickets DESC, runs, name`, args),
+    pool.query('SELECT COALESCE(SUM(extras),0)::int AS n FROM balls WHERE match_id=$1 AND cycle=$2', args),
+    pool.query(
+      `SELECT innings, over, SUM(runs_bat+extras)::int AS runs, COUNT(*) FILTER (WHERE wicket)::int AS wickets
+       FROM balls WHERE match_id=$1 AND cycle=$2 GROUP BY innings, over ORDER BY innings DESC, over DESC LIMIT 5`, args),
+  ]);
+  const bowlers = bowl.rows.map((b) => ({ name: b.name, wickets: b.wickets, runs: b.runs, overs: `${Math.floor(b.legal / 6)}.${b.legal % 6}` }));
+  return {
+    score: { ...score, innings },
+    topScorer: bat.rows[0] ? { name: bat.rows[0].name, runs: bat.rows[0].runs } : null,
+    topWicketTaker: bowlers[0] && bowlers[0].wickets > 0 ? { name: bowlers[0].name, wickets: bowlers[0].wickets } : null,
+    batters: bat.rows,
+    bowlers,
+    extras: ex.rows[0].n,
+    recentOvers: overs.rows,
+  };
+}

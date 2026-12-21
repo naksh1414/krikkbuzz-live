@@ -1,4 +1,5 @@
 import express, { type Express } from 'express';
+import { aiRoutes } from './ai/routes.js';
 import { authRoutes } from './auth/routes.js';
 import { buildContainer, type Container, type Deps } from './container.js';
 import { errorHandler } from './errors.js';
@@ -16,6 +17,7 @@ export function buildApp(deps: Deps & { container?: Container } = {}): Express {
   app.use('/api/matches', matchRoutes(c));
   app.use('/api/matches', predictionRoutes);
   app.use('/api/matches', chatRoutes(c.chat));
+  app.use('/api/matches', aiRoutes(c.llm, c.askLimiter));
   app.use(errorHandler);
   return app;
 }

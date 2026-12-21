@@ -14,6 +14,7 @@ export type Container = {
   llm: LLMProvider;
   chat: ChatService;
   authLimiter: Limiter;
+  askLimiter: Limiter;
   simulator(matchId: string): Simulator;
   /** register ball-event listeners; returns stop */
   start(): () => void;
@@ -28,6 +29,7 @@ export function buildContainer(deps: Deps = {}): Container {
     hub,
     llm,
     chat: new ChatService(out, createLimiter(5, 10_000), llm),
+    askLimiter: createLimiter(10, 60_000),
     authLimiter: deps.authLimiter ?? createLimiter(10, 60_000),
     start() {
       const stops = [startPredictions(out), startCommentary(llm, out)];

@@ -48,3 +48,9 @@ export async function latestState(matchId: string): Promise<{ last: Ball; wicket
   );
   return { last, wickets: w.rows[0].n };
 }
+
+export async function ballsOfInnings(matchId: string, cycle: number, innings: number): Promise<Ball[]> {
+  const { rows } = await pool.query(
+    `SELECT ${COLS} FROM balls WHERE match_id=$1 AND cycle=$2 AND innings=$3 ORDER BY seq`, [matchId, cycle, innings]);
+  return rows;
+}
