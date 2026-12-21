@@ -1,8 +1,12 @@
+import { checkSecrets } from './configCheck.js';
+
 const need = (k: string): string => {
   const v = process.env[k];
   if (!v) throw new Error(`missing env ${k}`);
   return v;
 };
+
+checkSecrets(process.env);
 
 export const config = {
   databaseUrl: need('DATABASE_URL'),

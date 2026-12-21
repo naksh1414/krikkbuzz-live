@@ -2,6 +2,8 @@ import type http from 'node:http';
 import { WebSocketServer } from 'ws';
 import { ballEvents, ballsSince } from '../matches/ballStore.js';
 import type { Ball } from '../matches/types.js';
+import { HttpError } from '../errors.js';
+import { parseSince } from '../matches/since.js';
 import { Hub } from './hub.js';
 
 export type WsOpts = { hub?: Hub; ballsSince?: (m: string, s: number) => Promise<Ball[]> };
@@ -34,8 +36,10 @@ export function attachWs(server: http.Server, opts: WsOpts = {}): void {
       ws.on('error', () => ws.terminate());
       const matchId = url.searchParams.get('matchId');
       if (!matchId) return void ws.close(1008, 'matchId required');
-      const n = Number(url.searchParams.get('since') ?? 0);
-      void hub.join(matchId, ws, Number.isInteger(n) && n > 0 ? n : 0, load);
+      let since: number;
+      try { since = parseSince(url.searchParams.get('since') ?? undefined); }
+      catch (e) { if (e instanceof HttpError) return void ws.close(1008, 'invalid since'); throw e; }
+      void hub.join(matchId, ws, since, load);
     });
   });
 

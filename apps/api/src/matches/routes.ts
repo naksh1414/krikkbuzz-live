@@ -6,6 +6,7 @@ import type { Container } from '../container.js';
 import { notFound } from '../errors.js';
 import { ballsSince } from './ballStore.js';
 import { matchExists } from './repository.js';
+import { parseSince } from './since.js';
 import { scorecard } from './scorecard.js';
 
 const simBody = z.object({ balls: z.number().int().min(1).max(120).default(6) });
@@ -27,8 +28,7 @@ export function matchRoutes(c: Pick<Container, 'simulator'>): Router {
   router.get('/:id/balls', async (q, r) => {
     const id = String(q.params.id);
     if (!(await matchExists(id))) throw notFound();
-    const since = Number(q.query.since ?? 0);
-    r.json({ balls: await ballsSince(id, Number.isInteger(since) && since > 0 ? since : 0) });
+    r.json({ balls: await ballsSince(id, parseSince(q.query.since)) });
   });
 
   router.post('/:id/simulate', requireAuth, requireRole('admin'), async (q, r) => {

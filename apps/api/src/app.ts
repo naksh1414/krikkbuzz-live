@@ -2,7 +2,7 @@ import express, { type Express } from 'express';
 import { aiRoutes } from './ai/routes.js';
 import { authRoutes } from './auth/routes.js';
 import { buildContainer, type Container, type Deps } from './container.js';
-import { errorHandler } from './errors.js';
+import { errorHandler, HttpError } from './errors.js';
 import { chatRoutes } from './chat/routes.js';
 import { predictionRoutes } from './predictions/routes.js';
 import { matchRoutes } from './matches/routes.js';
@@ -11,6 +11,13 @@ export function buildApp(deps: Deps & { container?: Container } = {}): Express {
   const c = deps.container ?? buildContainer(deps);
   const app = express();
   app.set('trust proxy', 1); // behind one reverse proxy: req.ip is the real client
+  app.disable('x-powered-by');
+  app.use((q, r, next) => {
+    r.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY' });
+    if (q.path.startsWith('/api/auth')) r.set('Cache-Control', 'no-store');
+    if (/%00/i.test(q.url)) return void r.status(404).json({ error: 'not found' }); // NUL cannot reach pg
+    next();
+  });
   app.use(express.json({ limit: '10kb' }));
   app.get('/api/health', (_q, r) => { r.json({ status: 'ok' }); });
   app.use('/api/auth', authRoutes(c.authLimiter));
@@ -18,6 +25,7 @@ export function buildApp(deps: Deps & { container?: Container } = {}): Express {
   app.use('/api/matches', predictionRoutes);
   app.use('/api/matches', chatRoutes(c.chat));
   app.use('/api/matches', aiRoutes(c.llm, c.askLimiter));
+  app.use('/api', () => { throw new HttpError(404, { error: 'not found' }); });
   app.use(errorHandler);
   return app;
 }

@@ -3,14 +3,15 @@ import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { pool } from '../db/pool.js';
 import type { Limiter } from '../chat/rateLimit.js';
+import { noNul, text } from '../http.js';
 import { signToken } from './jwt.js';
 
 const signup = z.object({
-  email: z.email().max(254),
-  name: z.string().trim().min(1).max(50),
-  password: z.string().min(8).max(72), // bcrypt truncates at 72 bytes
+  email: z.email().max(254).refine(noNul),
+  name: text(1, 50),
+  password: z.string().min(8).max(72).refine(noNul), // bcrypt truncates at 72 bytes
 });
-const login = z.object({ email: z.string().max(254), password: z.string().max(72) });
+const login = z.object({ email: z.string().max(254).refine(noNul), password: z.string().max(72).refine(noNul) });
 
 // compared against when email unknown, so timing does not reveal existence
 const dummyHash = bcrypt.hashSync('dummy-password', 10);
