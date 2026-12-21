@@ -115,14 +115,42 @@ describe('ws replay', () => {
     expect(Date.now() - t).toBeLessThan(1000);
   });
 
-  it('missing matchId closes 1008', async () => {
+  const refused = (ws: WebSocket) => new Promise<number>((r) => { ws.on('unexpected-response', (_q, res) => r(res.statusCode ?? 0)); ws.on('error', () => {}); });
+
+  it('missing matchId is refused', async () => {
     await start();
-    const c = client('since=0');
-    const code = await new Promise<number>((r) => c.ws.on('close', (n) => r(n)));
-    expect(code).toBe(1008);
+    expect(await refused(client('since=0').ws)).toBe(400);
+  });
+
+  it('unknown matchId is refused', async () => {
+    await start();
+    expect(await refused(client('matchId=nope&since=0').ws)).toBe(404);
+  });
+
+  it('foreign Origin is refused, same-host and absent Origin connect', async () => {
+    await start();
+    const url = `ws://localhost:${port}/ws?matchId=demo`;
+    const evil = new WebSocket(url, { headers: { origin: 'https://evil.example' } });
+    open.push(evil);
+    expect(await refused(evil)).toBe(403);
+    const same = new WebSocket(url, { headers: { origin: `http://localhost:${port}` } });
+    open.push(same);
+    await new Promise((r) => same.on('open', r));
+    await client('matchId=demo').opened;
+  });
+
+  it('Origin listed in WS_ALLOWED_ORIGINS connects', async () => {
+    process.env.WS_ALLOWED_ORIGINS = 'https://app.example, https://b.example';
+    try {
+      await start();
+      const ws = new WebSocket(`ws://localhost:${port}/ws?matchId=demo`, { headers: { origin: 'https://app.example' } });
+      open.push(ws);
+      await new Promise((r) => ws.on('open', r));
+    } finally { delete process.env.WS_ALLOWED_ORIGINS; }
   });
 
   it('rooms are per match', async () => {
+    await pool.query("INSERT INTO matches (id, title, status) VALUES ('other', 'Other', 'live')");
     await start();
     const c = client('matchId=other&since=0');
     await c.opened;
