@@ -1,0 +1,111 @@
+/* Krikbuzz design tokens. Import tokens.css before base.css. */
+:root {
+  color-scheme: light dark;
+
+  /* Colour, light: chalk outfield, ink text, ball red, pitch green */
+  --c-bg: #f4f7f3;
+  --c-surface: #ffffff;
+  --c-surface-2: #e8eee8;
+  --c-line: #c5d1c8;
+  --c-text: #0f1f17;        /* 16.3:1 on bg */
+  --c-text-muted: #455a4d;  /* 6.9:1 on bg */
+  --c-accent: #0b6b3a;      /* pitch green, 6.2:1 on bg */
+  --c-on-accent: #ffffff;
+  --c-live: #b3171f;        /* ball red, 6.3:1 on bg */
+  --c-on-live: #ffffff;
+  --c-warn: #8a5a00;        /* 5.6:1 on bg */
+  --c-wicket: #b3171f;
+  --c-boundary: #0b6b3a;
+  --c-focus: #0a4fb3;       /* 6.5:1 on bg */
+  --c-scrim: rgb(15 31 23 / 0.5);
+
+  /* Type */
+  --font-display: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.875rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.25rem;
+  --fs-xl: 1.625rem;
+  --fs-2xl: 2.25rem;
+  --fs-score: clamp(3rem, 14vw, 5rem);
+  --lh-tight: 1.1;
+  --lh-body: 1.5;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-bold: 700;
+
+  /* Spacing (4px base) */
+  --sp-1: 0.25rem;
+  --sp-2: 0.5rem;
+  --sp-3: 0.75rem;
+  --sp-4: 1rem;
+  --sp-5: 1.5rem;
+  --sp-6: 2rem;
+  --sp-7: 3rem;
+  --tap: 2.75rem; /* 44px min touch target */
+
+  /* Radius */
+  --r-sm: 0.375rem;
+  --r-md: 0.75rem;
+  --r-pill: 999px;
+
+  /* Elevation */
+  --shadow-1: 0 1px 2px rgb(15 31 23 / 0.12);
+  --shadow-2: 0 8px 24px rgb(15 31 23 / 0.16);
+
+  /* Motion */
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 360ms;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
+  /* Z-index */
+  --z-base: 0;
+  --z-sticky: 10;
+  --z-banner: 20;
+  --z-nav: 30;
+  --z-modal: 40;
+  --z-toast: 50;
+
+  /* Layout */
+  --content-max: 72rem;
+  --gutter: var(--sp-4);
+}
+
+/* Floodlit night */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --c-bg: #0a1411;
+    --c-surface: #12211b;
+    --c-surface-2: #1a2e25;
+    --c-line: #2c4438;
+    --c-text: #eaf2ec;        /* 15.4:1 on bg */
+    --c-text-muted: #9fb5a8;  /* 8.0:1 on bg */
+    --c-accent: #4fd08a;      /* 9.9:1 on bg */
+    --c-on-accent: #0a1411;
+    --c-live: #ff7068;        /* 7.4:1 on bg */
+    --c-on-live: #0a1411;
+    --c-warn: #f0b84a;
+    --c-wicket: #ff7068;
+    --c-boundary: #4fd08a;
+    --c-focus: #7db2ff;
+    --c-scrim: rgb(0 0 0 / 0.6);
+    --shadow-1: 0 1px 2px rgb(0 0 0 / 0.5);
+    --shadow-2: 0 8px 24px rgb(0 0 0 / 0.5);
+  }
+}
+
+@media (min-width: 64rem) {
+  :root { --gutter: var(--sp-6); }
+}
+
+/* Reduced motion: collapse all durations; components must not rely on motion for meaning */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0.01ms;
+    --dur-base: 0.01ms;
+    --dur-slow: 0.01ms;
+  }
+}
