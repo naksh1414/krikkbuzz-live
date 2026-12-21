@@ -2,9 +2,9 @@ import { z } from 'zod';
 import type { LLMProvider } from '../ai/provider.js';
 
 // shortcut: tiny starter list; load a maintained list from config when moderation matters
-const BLOCKLIST = ['fuck', 'shit', 'bitch', 'asshole', 'bastard', 'cunt', 'dick', 'slut', 'whore', 'nigger', 'faggot', 'retard'];
+const BLOCKLIST = ['fuck', 'shit', 'bitch', 'asshole', 'bastard', 'cunt', 'dick', 'slut', 'whore', 'nigger', 'faggot', 'retard', 'idiot', 'moron'];
 const LEET: Record<string, string> = { '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '@': 'a', $: 's' };
-const blocked = new RegExp(`\\b(${BLOCKLIST.join('|')})\\b`);
+const blocked = new RegExp(`\\b(${BLOCKLIST.join('|')})(ing|ed|er|ers|s|y|ty|ish)?\\b`);
 const verdict = z.object({ abusive: z.boolean() });
 
 const normalise = (t: string) => t.toLowerCase().replace(/[013457@$]/g, (c) => LEET[c] ?? c).replace(/(.)\1{2,}/g, '$1');

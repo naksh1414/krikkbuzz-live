@@ -98,6 +98,10 @@ describe('moderate', () => {
     expect((await moderate('Scunthorpe is a town')).ok).toBe(true);
     expect((await moderate('classic assist')).ok).toBe(true);
   });
+  it('blocks inflections, keeps Scunthorpe-style words', async () => {
+    for (const t of ['you are a stupid fucking idiot', 'what a fucker', 'shitty umpire', 'assholes', 'you idiot']) expect((await moderate(t)).ok, t).toBe(false);
+    for (const t of ['class', 'assess the pitch', 'dickens novel', 'shiitake', 'cocktail party']) expect((await moderate(t)).ok, t).toBe(true);
+  });
   it('llm output cannot flip a blocklist hit and user text is delimited, not trusted', async () => {
     let seen = '';
     const r = await moderate('shit', { complete: async (o) => { seen = o.user; return '{"abusive":false}'; } });
