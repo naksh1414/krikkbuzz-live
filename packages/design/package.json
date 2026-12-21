@@ -1,0 +1,10 @@
+{
+  "name": "@krik/design",
+  "version": "0.1.0",
+  "private": true,
+  "files": ["tokens.css", "base.css"],
+  "exports": {
+    "./tokens.css": "./tokens.css",
+    "./base.css": "./base.css"
+  }
+}
