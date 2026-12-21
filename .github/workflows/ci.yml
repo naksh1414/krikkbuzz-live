@@ -1,0 +1,66 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: krik
+          POSTGRES_PASSWORD: krik
+          POSTGRES_DB: krik
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd "pg_isready -U krik" --health-interval 5s
+          --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgres://krik:krik@localhost:5433/krik
+      TEST_DATABASE_URL: postgres://krik:krik@localhost:5433/krik_test
+      JWT_SECRET: ci-secret
+      ADMIN_EMAIL: admin@example.com
+      ADMIN_PASSWORD: ci-password
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Create test database
+        run: PGPASSWORD=krik psql -h localhost -p 5433 -U krik -d krik -c 'CREATE DATABASE krik_test'
+      - run: pnpm -r --if-present typecheck
+      - run: pnpm -r --if-present lint
+      - run: pnpm -r --if-present test
+      - run: pnpm -r --if-present build
+
+  images:
+    needs: test
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - { name: api, file: deploy/api.Dockerfile, args: "" }
+          - { name: shell, file: deploy/web.Dockerfile, args: "APP=shell\nPORT=3000" }
+          - { name: match, file: deploy/web.Dockerfile, args: "APP=match\nPORT=3001" }
+          - { name: play, file: deploy/web.Dockerfile, args: "APP=play\nPORT=3002" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.file }}
+          build-args: ${{ matrix.args }}
+          push: false
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
