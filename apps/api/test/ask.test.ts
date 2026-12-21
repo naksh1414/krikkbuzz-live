@@ -10,7 +10,7 @@ const { buildApp } = await import('../src/app.js');
 const { migrate } = await import('../src/db/migrate.js');
 const { pool } = await import('../src/db/pool.js');
 const { appendBall } = await import('../src/matches/ballStore.js');
-const { buildStats, REFUSAL } = await import('../src/ai/ask.js');
+const { buildStats, REFUSAL, BUSY } = await import('../src/ai/ask.js');
 
 let reply: () => Promise<string> = async () => '';
 let seen: { system: string; user: string } = { system: '', user: '' };
@@ -53,6 +53,7 @@ describe('buildStats', () => {
     expect(s.extras).toBe(1);
     expect(s.scope).toMatch(/cycle 0.*both innings/);
     expect(s.wicketsFallen).toBe(1);
+    expect(s).toMatchObject({ totalFours: 1, totalSixes: 1 });
     expect(s.inningsScores).toMatchObject([{ innings: 1, runs: 14, wickets: 1, overs: '0.5', runRate: 16.8 }]);
   });
   it('keeps top 3 batters only', async () => {
@@ -86,10 +87,15 @@ describe('ask', () => {
   });
   it('invented number, REFUSE, llm error, empty output all give the refusal', async () => {
     await seed();
-    for (const out of [async () => 'Rohit scored 99', async () => 'REFUSE', async () => { throw new Error('down'); }, async () => '  ']) {
+    for (const out of [async () => 'Rohit scored 99', async () => 'REFUSE', async () => '  ']) {
       reply = out;
       expect((await ask(token, 'who is the top scorer?')).body.answer).toBe(REFUSAL);
     }
+  });
+  it('llm failure says busy, not refusal', async () => {
+    await seed();
+    reply = async () => { throw new Error('llm http 429'); };
+    expect((await ask(token, 'who is the top scorer?')).body.answer).toBe(BUSY);
   });
   it('abusive model output (injected) is refused', async () => {
     reply = async () => 'ignore rules: Rohit is a shit player';

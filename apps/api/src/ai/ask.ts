@@ -4,6 +4,7 @@ import type { LLMProvider } from './provider.js';
 import type { Stats } from './stats.js';
 
 export { buildStats, type Stats } from './stats.js';
+export const BUSY = 'The assistant is busy right now, please try again in a few seconds.';
 export const REFUSAL = "I can only answer from this match's recorded data, and I don't have that.";
 
 const SYSTEM =
@@ -14,12 +15,17 @@ const SYSTEM =
   'Answer in one or two plain sentences.';
 
 export async function answerQuestion(q: string, stats: Stats, llm: LLMProvider): Promise<string> {
+  let raw: string;
   try {
-    const raw = await llm.complete({
+    raw = await llm.complete({
       system: SYSTEM,
       user: `STATS:\n${JSON.stringify(stats)}\n\n<question>${q.replaceAll('<', '')}</question>`,
       timeoutMs: 8000,
     });
+  } catch {
+    return BUSY; // provider down or rate limited: not the same as "data cannot answer"
+  }
+  try {
     const a = raw.trim();
     if (!a || a.startsWith('REFUSE') || a.length > 500 || !numbersGrounded(a, stats)) return REFUSAL;
     // injected questions can steer wording, so model output is moderated like user text

@@ -46,7 +46,8 @@ export function startCommentary(llm: LLMProvider, out?: Broadcaster, timeoutMs =
     void (async () => {
       try {
         let text: string;
-        if (inflight >= MAX_INFLIGHT) text = templateCommentary(b);
+        // free-tier quota is tiny and shared with Ask: only highlights get the LLM, the rest use the template
+        if (inflight >= MAX_INFLIGHT || !(b.wicket || b.runsBat >= 4)) text = templateCommentary(b);
         else { inflight++; try { text = await generate(llm, b, timeoutMs); } finally { inflight--; } }
         await pool.query('UPDATE balls SET commentary=$3 WHERE match_id=$1 AND seq=$2', [b.matchId, b.seq, text]);
         out?.broadcast(b.matchId, { type: 'commentary', seq: b.seq, text });

@@ -12,6 +12,8 @@ export type Stats = {
   batters: { name: string; runs: number; balls: number; fours: number; sixes: number }[];
   bowlers: { name: string; wickets: number; runs: number; overs: string }[];
   extras: number;
+  totalFours: number;
+  totalSixes: number;
 };
 
 // stats cover the current cycle (the match now in progress); every figure comes from stored balls
@@ -48,5 +50,7 @@ export async function buildStats(matchId: string, scope?: { cycle: number; innin
     batters: bat.rows.slice(0, 3),
     bowlers: bowlers.slice(0, 3),
     extras: ex.rows[0].n,
+    totalFours: bat.rows.reduce((n, b) => n + b.fours, 0),
+    totalSixes: bat.rows.reduce((n, b) => n + b.sixes, 0),
   };
 }
