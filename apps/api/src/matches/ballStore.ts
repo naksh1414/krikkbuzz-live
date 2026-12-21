@@ -27,11 +27,24 @@ export async function appendBall(matchId: string, b: Omit<Ball, 'seq' | 'matchId
   } finally {
     c.release();
   }
-  ballEvents.emit('ball', ball); // after commit
+  try { ballEvents.emit('ball', ball); } // after commit; a throwing listener must not reject a committed append
+  catch (e) { console.error('ball listener failed', e); }
   return ball;
 }
 
 export async function ballsSince(matchId: string, since: number): Promise<Ball[]> {
   const { rows } = await pool.query(`SELECT ${COLS} FROM balls WHERE match_id=$1 AND seq>$2 ORDER BY seq`, [matchId, since]);
   return rows;
+}
+
+// last ball plus wickets so far in its innings; lets the simulator resume after restart
+export async function latestState(matchId: string): Promise<{ last: Ball; wickets: number } | null> {
+  const { rows } = await pool.query(`SELECT ${COLS} FROM balls WHERE match_id=$1 ORDER BY seq DESC LIMIT 1`, [matchId]);
+  const last: Ball | undefined = rows[0];
+  if (!last) return null;
+  const w = await pool.query(
+    'SELECT COUNT(*)::int AS n FROM balls WHERE match_id=$1 AND cycle=$2 AND innings=$3 AND wicket',
+    [matchId, last.cycle, last.innings],
+  );
+  return { last, wickets: w.rows[0].n };
 }

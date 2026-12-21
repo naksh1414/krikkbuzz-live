@@ -55,3 +55,15 @@ describe('routes', () => {
     expect((await request(app).get('/api/matches/nope/balls')).status).toBe(404);
   });
 });
+
+describe('emit isolation', () => {
+  it('throwing listener does not reject a committed append', async () => {
+    const bad = () => { throw new Error('boom'); };
+    ballEvents.on('ball', bad);
+    try {
+      const b = await appendBall('demo', nb());
+      expect(b.seq).toBe(1);
+      expect(await ballsSince('demo', 0)).toHaveLength(1);
+    } finally { ballEvents.off('ball', bad); }
+  });
+});
