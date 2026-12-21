@@ -139,6 +139,17 @@ describe('ws replay', () => {
     await client('matchId=demo').opened;
   });
 
+  it('proxied handshakes pass: forwarded host matches, loopback origin allowed outside production', async () => {
+    await start();
+    const url = `ws://localhost:${port}/ws?matchId=demo`;
+    const fwd = new WebSocket(url, { headers: { origin: 'https://app.example.com', 'x-forwarded-host': 'app.example.com' } });
+    open.push(fwd);
+    await new Promise((r) => fwd.on('open', r));
+    const dev = new WebSocket(url, { headers: { origin: 'http://localhost:3000' } });
+    open.push(dev);
+    await new Promise((r) => dev.on('open', r));
+  });
+
   it('Origin listed in WS_ALLOWED_ORIGINS connects', async () => {
     process.env.WS_ALLOWED_ORIGINS = 'https://app.example, https://b.example';
     try {

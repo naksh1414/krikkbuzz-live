@@ -40,7 +40,10 @@ export function attachWs(server: http.Server, opts: WsOpts = {}): void {
       const allowed = (process.env.WS_ALLOWED_ORIGINS ?? '').split(',').map((o) => o.trim());
       let host = '';
       try { host = new URL(origin).host; } catch { /* malformed origin stays refused */ }
-      if (host !== req.headers.host && !allowed.includes(origin)) return void refuse(socket, '403 Forbidden');
+      // behind a proxy the Host header may be rewritten, so also accept the forwarded host; local dev proxies need loopback origins
+      const sameSite = host === req.headers.host || host === req.headers['x-forwarded-host'];
+      const loopbackDev = process.env.NODE_ENV !== 'production' && /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host);
+      if (!sameSite && !loopbackDev && !allowed.includes(origin)) return void refuse(socket, '403 Forbidden');
     }
     const id = url.searchParams.get('matchId');
     if (!id) return void refuse(socket, '400 Bad Request');
