@@ -14,7 +14,7 @@ export class GroqProvider implements LLMProvider {
         signal: ctl.signal,
         headers: { authorization: `Bearer ${this.o.apiKey}`, 'content-type': 'application/json' },
         body: JSON.stringify({
-          model: this.o.model ?? 'llama-3.3-70b-versatile',
+          model: this.o.model ?? 'openai/gpt-oss-20b',
           temperature: 0,
           messages: [{ role: 'system', content: req.system }, { role: 'user', content: req.user }],
           ...(req.json ? { response_format: { type: 'json_object' } } : {}),
