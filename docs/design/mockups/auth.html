@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="stylesheet" href="../../../packages/design/tokens.css"><link rel="stylesheet" href="../../../packages/design/base.css"><title>Log in - Krikbuzz Live</title><style>
+.wrap{max-width:var(--content-max);margin:0 auto;padding:var(--sp-4) var(--gutter)}
+header.top{display:flex;justify-content:space-between;align-items:center;padding:var(--sp-3) var(--gutter);border-bottom:1px solid var(--c-line)}
+.logo{font:var(--fw-bold) var(--fs-lg)/1 var(--font-display);letter-spacing:.02em;color:var(--c-text);text-decoration:none}
+h1,h2{font-family:var(--font-display);line-height:var(--lh-tight)}
+h1{font-size:var(--fs-xl);margin:var(--sp-4) 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:var(--tap);padding:0 var(--sp-4);border-radius:var(--r-md);border:1px solid var(--c-accent);background:var(--c-accent);color:var(--c-on-accent);font-weight:var(--fw-bold);text-decoration:none;transition:transform var(--dur-fast) var(--ease-out)}
+.btn:active{transform:scale(.97)}
+.btn.ghost{background:transparent;color:var(--c-accent)}
+.live{display:inline-block;padding:2px var(--sp-3);border-radius:var(--r-pill);background:var(--c-live);color:var(--c-on-live);font-size:var(--fs-xs);font-weight:var(--fw-bold)}
+.surface{background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--r-md);padding:var(--sp-4)}
+.muted{color:var(--c-text-muted)}
+.big{font:var(--fw-bold) var(--fs-score)/1 var(--font-display)}
+</style>
+<style>form{display:grid;gap:var(--sp-4);max-width:24rem;margin:0 auto}label{display:grid;gap:var(--sp-1);font-weight:var(--fw-medium)}
+input{min-height:var(--tap);padding:0 var(--sp-3);border:1px solid var(--c-line);border-radius:var(--r-md);background:var(--c-surface)}
+.err{color:var(--c-live);font-weight:var(--fw-medium)}</style></head><body>
+<header class="top"><a class="logo" href="home.html">Krikbuzz</a></header>
+<main class="wrap"><form><h1>Log in</h1>
+<p class="err" role="alert">Email or password is wrong.</p>
+<label>Email<input type="email" autocomplete="email" required></label>
+<label>Password<input type="password" autocomplete="current-password" required></label>
+<button class="btn" type="submit">Log in</button>
+<p class="muted">New here? <a href="#">Create an account</a></p></form></main></body></html>

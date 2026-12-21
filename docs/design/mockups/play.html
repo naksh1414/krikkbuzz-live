@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="stylesheet" href="../../../packages/design/tokens.css"><link rel="stylesheet" href="../../../packages/design/base.css"><title>Play - Krikbuzz Live</title><style>
+.wrap{max-width:var(--content-max);margin:0 auto;padding:var(--sp-4) var(--gutter)}
+header.top{display:flex;justify-content:space-between;align-items:center;padding:var(--sp-3) var(--gutter);border-bottom:1px solid var(--c-line)}
+.logo{font:var(--fw-bold) var(--fs-lg)/1 var(--font-display);letter-spacing:.02em;color:var(--c-text);text-decoration:none}
+h1,h2{font-family:var(--font-display);line-height:var(--lh-tight)}
+h1{font-size:var(--fs-xl);margin:var(--sp-4) 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:var(--tap);padding:0 var(--sp-4);border-radius:var(--r-md);border:1px solid var(--c-accent);background:var(--c-accent);color:var(--c-on-accent);font-weight:var(--fw-bold);text-decoration:none;transition:transform var(--dur-fast) var(--ease-out)}
+.btn:active{transform:scale(.97)}
+.btn.ghost{background:transparent;color:var(--c-accent)}
+.live{display:inline-block;padding:2px var(--sp-3);border-radius:var(--r-pill);background:var(--c-live);color:var(--c-on-live);font-size:var(--fs-xs);font-weight:var(--fw-bold)}
+.surface{background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--r-md);padding:var(--sp-4)}
+.muted{color:var(--c-text-muted)}
+.big{font:var(--fw-bold) var(--fs-score)/1 var(--font-display)}
+</style>
+<style>.cols{display:grid;gap:var(--sp-5)}@media(min-width:64rem){.cols{grid-template-columns:1fr 1fr}}
+fieldset{border:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp-2);margin:var(--sp-4) 0}
+.opt{position:relative}.opt input{position:absolute;opacity:0}.opt span{display:flex;align-items:center;justify-content:center;min-height:var(--tap);border:1px solid var(--c-line);border-radius:var(--r-md);font:var(--fw-bold) var(--fs-lg) var(--font-display)}
+.opt input:checked+span{background:var(--c-accent);color:var(--c-on-accent);border-color:var(--c-accent)}
+.opt input:focus-visible+span{outline:3px solid var(--c-focus);outline-offset:2px}
+ol.lb{list-style:none;padding:0}ol.lb li{display:flex;justify-content:space-between;min-height:var(--tap);align-items:center;border-bottom:1px solid var(--c-line)}ol.lb li.me{font-weight:var(--fw-bold);background:var(--c-surface-2);padding:0 var(--sp-2);border-radius:var(--r-sm)}
+</style></head><body>
+<header class="top"><a class="logo" href="home.html">Krikbuzz</a><a class="btn ghost" href="match.html">Match</a></header>
+<main class="wrap cols"><section class="surface"><h1>Next over: 17</h1>
+<form><fieldset><legend>Runs in this over?</legend>
+<label class="opt"><input type="radio" name="b" value="0-5"><span>0-5</span></label>
+<label class="opt"><input type="radio" name="b" value="6-10" checked><span>6-10</span></label>
+<label class="opt"><input type="radio" name="b" value="11+"><span>11+</span></label></fieldset>
+<button class="btn" type="submit">Lock in prediction</button>
+<p class="muted" style="margin-top:var(--sp-3)">Closes when ball 1 is bowled.</p></form></section>
+<section class="surface"><h2>Leaderboard</h2><ol class="lb num"><li><span>1  Asha</span><span>120</span></li><li><span>2  Rohan</span><span>95</span></li><li class="me"><span>3  You</span><span>80</span></li></ol></section></main></body></html>

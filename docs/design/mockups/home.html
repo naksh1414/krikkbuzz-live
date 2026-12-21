@@ -1,0 +1,23 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="stylesheet" href="../../../packages/design/tokens.css"><link rel="stylesheet" href="../../../packages/design/base.css"><title>Krikbuzz Live</title><style>
+.wrap{max-width:var(--content-max);margin:0 auto;padding:var(--sp-4) var(--gutter)}
+header.top{display:flex;justify-content:space-between;align-items:center;padding:var(--sp-3) var(--gutter);border-bottom:1px solid var(--c-line)}
+.logo{font:var(--fw-bold) var(--fs-lg)/1 var(--font-display);letter-spacing:.02em;color:var(--c-text);text-decoration:none}
+h1,h2{font-family:var(--font-display);line-height:var(--lh-tight)}
+h1{font-size:var(--fs-xl);margin:var(--sp-4) 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:var(--tap);padding:0 var(--sp-4);border-radius:var(--r-md);border:1px solid var(--c-accent);background:var(--c-accent);color:var(--c-on-accent);font-weight:var(--fw-bold);text-decoration:none;transition:transform var(--dur-fast) var(--ease-out)}
+.btn:active{transform:scale(.97)}
+.btn.ghost{background:transparent;color:var(--c-accent)}
+.live{display:inline-block;padding:2px var(--sp-3);border-radius:var(--r-pill);background:var(--c-live);color:var(--c-on-live);font-size:var(--fs-xs);font-weight:var(--fw-bold)}
+.surface{background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--r-md);padding:var(--sp-4)}
+.muted{color:var(--c-text-muted)}
+.big{font:var(--fw-bold) var(--fs-score)/1 var(--font-display)}
+</style>
+<style>.list{display:grid;gap:var(--sp-3)}@media(min-width:64rem){.list{grid-template-columns:1fr 1fr}}.row{display:flex;justify-content:space-between;align-items:center;gap:var(--sp-3);flex-wrap:wrap}.score{font:var(--fw-bold) var(--fs-xl)/1 var(--font-display)}</style></head><body>
+<header class="top"><a class="logo" href="#">Krikbuzz</a><a class="btn ghost" href="auth.html">Log in</a></header>
+<main class="wrap"><h1>Matches</h1><div class="list">
+<article class="surface"><div class="row"><span class="live">LIVE</span><span class="muted">Demo T20</span></div>
+<p class="score num" style="margin:var(--sp-3) 0">IND 142/4 <span class="muted" style="font-size:var(--fs-md)">(16.2)</span></p>
+<p class="muted">AUS yet to bat</p>
+<div class="row" style="margin-top:var(--sp-4)"><a class="btn" href="match.html">Open match</a><a class="btn ghost" href="play.html">Play</a></div></article>
+<article class="surface" aria-busy="true"><div style="height:1rem;width:30%;background:var(--c-surface-2);border-radius:var(--r-sm)"></div><div style="height:2rem;width:60%;margin-top:var(--sp-3);background:var(--c-surface-2);border-radius:var(--r-sm)"></div><p class="sr-only">Loading match</p></article>
+</div></main></body></html>
