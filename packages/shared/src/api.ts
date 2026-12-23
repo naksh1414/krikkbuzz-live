@@ -1,4 +1,4 @@
-import type { AuthResult, Ball, Bucket, ChatMsg, MatchSummary, Prediction, Row } from './types';
+import type { AuthResult, Ball, Bucket, ChatMsg, MatchSummary, NewsFeed, Prediction, Row } from './types';
 
 const TOKEN_KEY = 'krik_token';
 const BASE = '/api';
@@ -49,3 +49,4 @@ export const getChat = (id: string, limit = 50) =>
 export const sendChat = (id: string, text: string) => request<unknown>(`${m(id)}/chat`, { body: { text } });
 export const ask = (id: string, question: string) =>
   request<{ answer: string }>(`${m(id)}/ask`, { body: { question } }).then((r) => r.answer);
+export const getNews = (limit = 8) => request<NewsFeed>(`/news?limit=${limit}`);

@@ -17,3 +17,6 @@ export type SocketStatus = 'connecting' | 'live' | 'reconnecting';
 export type MatchState = {
   balls: Ball[]; commentary: Record<number, string>; chat: ChatMsg[]; leaderboard: Row[];
 };
+
+export type NewsItem = { id: number | string; title: string; summary: string; url: string; source: string; publishedAt: string };
+export type NewsFeed = { items: NewsItem[]; source: 'live' | 'sample' };
