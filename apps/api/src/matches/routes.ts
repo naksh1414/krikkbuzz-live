@@ -37,6 +37,17 @@ export function matchRoutes(c: Pick<Container, 'simulator'>): Router {
   router.get('/:id', async (q, r) => { r.json(await matchDetail(String(q.params.id))); });
   router.get('/:id/scorecard', async (q, r) => { r.json(await matchScorecard(String(q.params.id))); });
 
+  router.get('/:id/over-summaries', async (q, r) => {
+    const id = String(q.params.id);
+    if (!(await matchExists(id))) throw notFound();
+    const { rows } = await pool.query(
+      `SELECT match_id AS "matchId", cycle, innings, over, text, runs, wickets, source,
+              json_build_object('runs', score_runs, 'wickets', score_wickets, 'overs', score_overs) AS score
+       FROM over_summaries WHERE match_id=$1 AND cycle=(SELECT MAX(cycle) FROM over_summaries WHERE match_id=$1)
+       ORDER BY innings, over`, [id]);
+    r.json({ summaries: rows });
+  });
+
   router.get('/:id/balls', async (q, r) => {
     const id = String(q.params.id);
     if (!(await matchExists(id))) throw notFound();

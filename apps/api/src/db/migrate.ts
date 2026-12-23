@@ -4,6 +4,8 @@ import { config } from '../config.js';
 import { pool } from './pool.js';
 import { playMatch } from '../sim/history.js';
 import { inferNonStrikers } from '../sim/outcomes.js';
+import { overData, templateOverSummary } from '../ai/overSummary.js';
+import type { Ball } from '../matches/types.js';
 import { LEGACY, squad, teamCode } from '../sim/squads.js';
 
 const schema = readFileSync(new URL('./schema.sql', import.meta.url), 'utf8');
@@ -30,7 +32,7 @@ const PAST: [string, string, string, string, number][] = [
 ];
 
 // bump when the sample matches must be rebuilt (new squads, new results); only the PAST ids are touched
-const SEED_VERSION = '2';
+const SEED_VERSION = '3';
 
 async function seedSquads(c: { query: typeof pool.query }, id: string, a: string, b: string): Promise<void> {
   const rows = [['a', a], ['b', b]].flatMap(([t, n]) => squad(n!).map((p) => [t, p.order, p.name, p.role, p.captain] as const));
@@ -47,7 +49,7 @@ async function seedPast(): Promise<void> {
     const seen = await c.query("SELECT value FROM app_meta WHERE key='seed_version'");
     if (seen.rows[0]?.value !== SEED_VERSION) {
       const ids = PAST.map((p) => p[0]);
-      for (const t of ['predictions', 'chat_messages', 'summaries', 'balls', 'squad_players']) await c.query(`DELETE FROM ${t} WHERE match_id = ANY($1)`, [ids]);
+      for (const t of ['predictions', 'chat_messages', 'summaries', 'over_summaries', 'balls', 'squad_players']) await c.query(`DELETE FROM ${t} WHERE match_id = ANY($1)`, [ids]);
       await c.query('DELETE FROM matches WHERE id = ANY($1)', [ids]);
       await c.query("INSERT INTO app_meta VALUES ('seed_version',$1) ON CONFLICT (key) DO UPDATE SET value=$1", [SEED_VERSION]);
     }
@@ -67,6 +69,16 @@ async function seedPast(): Promise<void> {
          SELECT * FROM unnest($1::text[],$2::int[],$3::int[],$4::int[],$5::int[],$6::int[],$7::bool[],$8::int[],$9::int[],$10::text[],$11::bool[],$12::text[],$13::text[],$14::text[])`,
         [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].map((k) => v.map((r) => r[k])),
       );
+      for (const inn of [1, 2] as const) { // template line for every over, no LLM
+        const ib = balls.filter((b) => b.innings === inn) as Ball[];
+        for (const o of [...new Set(ib.map((b) => b.over))]) {
+          const d = overData(ib, o, inn === 1 ? t1 : t2);
+          await c.query(
+            `INSERT INTO over_summaries (match_id, cycle, innings, over, text, source, runs, wickets, score_runs, score_wickets, score_overs)
+             VALUES ($1,0,$2,$3,$4,'template',$5,$6,$7,$8,$9)`,
+            [id, inn, o, templateOverSummary(d), d.runs, d.wickets, d.score.runs, d.score.wickets, d.score.overs]);
+        }
+      }
     }
     await c.query('COMMIT');
   } catch (e) {

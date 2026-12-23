@@ -1,5 +1,6 @@
 // Composition root: the only place concrete implementations are chosen and wired.
 import { startCommentary } from './ai/commentary.js';
+import { startOverSummaries } from './ai/overSummary.js';
 import { startSummaries } from './ai/summary.js';
 import { LlmBudget } from './ai/budget.js';
 import { createProvider, type LLMProvider } from './ai/provider.js';
@@ -41,7 +42,7 @@ export function buildContainer(deps: Deps = {}): Container {
     authLimiter: deps.authLimiter ?? createLimiter(10, 60_000),
     authIpLimiter: createLimiter(config.authIpRatePerMin, 60_000),
     start() {
-      const stops = [startPredictions(out), startCommentary(llm, out), startSummaries(llm, out)];
+      const stops = [startPredictions(out), startCommentary(llm, out), startSummaries(llm, out), startOverSummaries(llm, out)];
       return () => stops.forEach((s) => s());
     },
     simulator(id) {

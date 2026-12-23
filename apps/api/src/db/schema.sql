@@ -79,3 +79,18 @@ CREATE TABLE IF NOT EXISTS squad_players (
   PRIMARY KEY (match_id, team, batting_order)
 );
 CREATE TABLE IF NOT EXISTS app_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS over_summaries (
+  match_id TEXT NOT NULL REFERENCES matches(id),
+  cycle INTEGER NOT NULL,
+  innings INTEGER NOT NULL,
+  over INTEGER NOT NULL,
+  text TEXT NOT NULL,
+  source TEXT NOT NULL CHECK (source IN ('ai','template')),
+  runs INTEGER NOT NULL,
+  wickets INTEGER NOT NULL,
+  score_runs INTEGER NOT NULL,
+  score_wickets INTEGER NOT NULL,
+  score_overs TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (match_id, cycle, innings, over)
+);
