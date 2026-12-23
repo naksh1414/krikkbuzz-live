@@ -17,8 +17,17 @@ const code = (t: string) => {
   return (w.length > 1 ? w.map((x) => x[0]).join('') : (w[0] ?? '').slice(0, 3)).toUpperCase();
 };
 
-// 'India vs Australia' -> ['IND', 'AUS']; 'South Africa' -> 'SA'; empty when the title has no 'vs'.
-export function teamCodes(title: string): string[] {
+// 'India vs Australia, 3rd T20I' -> ['India', 'Australia']; empty when the title has no 'vs'.
+export function teamNames(title: string): string[] {
   const parts = title.split(/\s+vs\.?\s+/i);
-  return parts.length === 2 ? parts.map(code) : [];
+  return parts.length === 2 ? parts.map((t) => t.replace(/,.*$/, '').trim()) : [];
+}
+
+// 'India vs Australia' -> ['IND', 'AUS']; 'South Africa' -> 'SA'; empty when the title has no 'vs'.
+export const teamCodes = (title: string): string[] => teamNames(title).map(code);
+
+// Index of the team named first in the result line ('Australia won by 6 wickets'), or -1 (tie, no result).
+export function winnerIndex(title: string, result: string | null | undefined): number {
+  const r = (result ?? '').toLowerCase();
+  return r ? teamNames(title).findIndex((n) => r.startsWith(n.toLowerCase())) : -1;
 }

@@ -35,9 +35,9 @@ export function NewsSection() {
         <div className="news-grid">
           {data.items.map((n) => (
             <a key={n.id} className="card card-link news-card" href={n.url} target="_blank" rel="noopener noreferrer">
+              <span className="row-between"><span className="badge">{n.source}</span><small>{ago(n.publishedAt)}<span className="sr-only"> (opens in a new tab)</span></small></span>
               <h3>{n.title}</h3>
               <p>{n.summary}</p>
-              <small>{n.source} · {ago(n.publishedAt)}<span className="sr-only"> (opens in a new tab)</span></small>
             </a>
           ))}
         </div>
