@@ -1,5 +1,7 @@
-import { useEffect, useRef, type AnimationEventHandler, type Ref } from 'react';
+import { useEffect, useRef, useState, type AnimationEventHandler, type Ref } from 'react';
 import type { Ball, Card, SocketStatus } from '@krik/shared';
+import type { FxEvent } from '../match/fx';
+import { Celebration } from './Celebration';
 import { ballKind, ballLabel, ballWords } from '../feed/ball';
 import { currentBatters } from './batters';
 import { bestBowler, currentBowler, type Figures } from './bowler';
@@ -13,10 +15,10 @@ export type Final = { title: string; result: string | null; totals: { innings: n
 type Props = {
   final?: Final;
   card: Card | null; balls: Ball[]; status: SocketStatus;
-  fxRef: Ref<HTMLElement>; onAnimationEnd: AnimationEventHandler<HTMLElement>;
+  event: (FxEvent & { n: number }) | null; fxRef: Ref<HTMLElement>; onAnimationEnd: AnimationEventHandler<HTMLElement>;
 };
 
-export function Scoreboard({ final, card, balls, status, fxRef, onAnimationEnd }: Props) {
+export function Scoreboard({ final, card, balls, status, event, fxRef, onAnimationEnd }: Props) {
   const inn = card ? balls.filter((b) => b.cycle === card.cycle && b.innings === card.innings) : [];
   const cur = final ? null : currentBowler(inn);
   const best = final ? bestBowler(inn) : null;
@@ -24,6 +26,8 @@ export function Scoreboard({ final, card, balls, status, fxRef, onAnimationEnd }
   const prev = useRef<string | null>(null);
   const changed = prev.current !== null && prev.current !== score;
   useEffect(() => { prev.current = score; });
+  const [live, setLive] = useState<typeof event>(null);
+  useEffect(() => { if (event) setLive(event); }, [event]);
   return (
     <section ref={fxRef} onAnimationEnd={onAnimationEnd} className="scoreboard" aria-label="Scoreboard">
       <div className="hero-in">
@@ -72,6 +76,7 @@ export function Scoreboard({ final, card, balls, status, fxRef, onAnimationEnd }
           </>
         )}
       </div>
+      {live && <Celebration key={live.n} kind={live.fx} onDone={() => setLive(null)} />}
     </section>
   );
 }

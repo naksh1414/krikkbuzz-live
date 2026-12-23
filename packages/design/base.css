@@ -310,36 +310,68 @@ input, select, textarea { font-size: max(1rem, 16px); }
 /* ---------- Delivery effects ----------
    Toggle on .scoreboard: add .fx-six / .fx-four / .fx-wicket, remove when the event named *-word ends.
    .ball-in on a new feed item, .score-tick on the changed score digits. transform and opacity only. */
-.scoreboard::before, .scoreboard::after { content: ""; position: absolute; pointer-events: none; opacity: 0; }
-.scoreboard::before { inset: 0; }
-.scoreboard::after {
-  right: var(--gutter); top: 50%; margin-top: -1.5rem; line-height: 3rem;
-  font-size: var(--fs-xl); font-weight: 800; letter-spacing: 0.04em; color: #fff; text-shadow: 0 2px 12px rgb(0 0 0 / 0.35);
-}
-.fx-six::before {
-  background:
-    radial-gradient(circle at 15% 25%, #fbbf24 0 4px, transparent 5px), radial-gradient(circle at 30% 70%, #fff 0 3px, transparent 4px),
-    radial-gradient(circle at 45% 20%, #93c5fd 0 4px, transparent 5px), radial-gradient(circle at 60% 80%, #fbbf24 0 3px, transparent 4px),
-    radial-gradient(circle at 75% 30%, #fff 0 4px, transparent 5px), radial-gradient(circle at 88% 65%, #fbbf24 0 4px, transparent 5px),
-    radial-gradient(circle at 55% 50%, #93c5fd 0 3px, transparent 4px), radial-gradient(circle at 8% 60%, #93c5fd 0 3px, transparent 4px),
-    radial-gradient(circle at 95% 15%, #fbbf24 0 3px, transparent 4px);
-  animation: kb-fx-burst 1.2s var(--ease-out) both;
-}
-.fx-six::after { content: "SIX"; color: #fde68a; animation: kb-fx-six-word 1.2s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
-.fx-four::before { background: linear-gradient(100deg, transparent 30%, rgb(147 197 253 / 0.55) 50%, transparent 70%); animation: kb-fx-sweep 0.9s var(--ease-out) both; }
-.fx-four::after { content: "FOUR"; animation: kb-fx-four-word 0.9s var(--ease-out) both; }
+.scoreboard::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; }
+.fx-six::before { background: rgb(251 191 36 / 0.22); animation: kb-fx-flash 0.5s ease-out both; }
+.fx-four::before { background: rgb(147 197 253 / 0.28); animation: kb-fx-flash 0.5s ease-out both; }
 .fx-wicket::before { box-shadow: inset 0 0 0 4px #fecaca, inset 0 0 48px 8px rgb(220 38 38 / 0.65); animation: kb-fx-pulse 1s ease-out both; }
-.fx-wicket::after { content: "WICKET"; color: #fecaca; animation: kb-fx-wicket-word 1s var(--ease-out) both; }
+.fx-six .hero-in { animation: kb-fx-zoom 0.5s var(--ease-out); }
 .fx-wicket .bubble.wicket { animation: kb-fx-shake 0.5s ease-in-out 2; }
+
+/* Celebration overlay: mounted only while an effect plays; the *-word animation ends it. */
+.fx-layer { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; container-type: size; }
+.fx-word {
+  position: absolute; right: var(--gutter); top: 3rem; transform-origin: 100% 50%; font-size: clamp(2.25rem, 11vw, 3.5rem); line-height: 1; font-weight: 900;
+  font-style: italic; letter-spacing: 0.02em; color: #fff; text-shadow: 0 3px 14px rgb(0 0 0 / 0.4); opacity: 0;
+}
+.fx-six .fx-word { color: #fde68a; text-shadow: 0 0 18px #f59e0b, 0 0 36px rgb(245 158 11 / 0.7), 0 3px 8px rgb(0 0 0 / 0.4); animation: kb-fx-six-word 1.4s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.fx-four .fx-word { text-shadow: 0 0 16px #3b82f6, 0 3px 8px rgb(0 0 0 / 0.4); animation: kb-fx-four-word 1.2s var(--ease-out) both; }
+.fx-wicket .fx-word { color: #fecaca; font-size: clamp(1.75rem, 8vw, 2.5rem); animation: kb-fx-wicket-word 1s var(--ease-out) both; }
+.fx-ball { position: absolute; left: 8%; bottom: 14%; animation: kb-fx-x 0.85s linear var(--d, 0s) both; }
+.fx-ball i { display: block; width: 0.9rem; height: 0.9rem; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #fff, #fbbf24 60%, #b45309); opacity: var(--o, 1);
+  transform: scale(var(--k, 1)); animation: kb-fx-y 0.85s cubic-bezier(0.33, 1, 0.68, 1) var(--d, 0s) both; }
+.fx-bit { position: absolute; left: 50%; top: 50%; width: 0.5rem; height: 0.8rem; margin: -0.4rem 0 0 -0.25rem; background: var(--c); border-radius: 1px; opacity: 0;
+  animation: kb-fx-confetti 1s cubic-bezier(0.15, 0.7, 0.3, 1) 0.4s both; }
+.fx-run { position: absolute; left: 0; bottom: 0.75rem; display: flex; align-items: center; animation: kb-fx-race 0.7s cubic-bezier(0.5, 0, 0.9, 0.6) both; }
+.fx-run b { width: 4.5rem; height: 0.4rem; border-radius: 99px; background: linear-gradient(90deg, transparent, rgb(147 197 253 / 0.9)); }
+.fx-run i { width: 0.9rem; height: 0.9rem; margin-left: -0.2rem; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #fff, #93c5fd 60%, #1d4ed8); }
+.fx-puff { position: absolute; bottom: 0.6rem; left: var(--x); width: 1rem; height: 1rem; border-radius: 50%; background: rgb(255 255 255 / 0.55); opacity: 0;
+  animation: kb-fx-puff 0.5s ease-out var(--d) both; }
+.fx-ripple { position: absolute; right: 0; top: 50%; width: 5rem; height: 5rem; margin: -2.5rem -2.5rem 0 0; border-radius: 50%; border: 3px solid #93c5fd; opacity: 0;
+  animation: kb-fx-ripple 0.7s ease-out 0.5s both; }
+.fx-stumps { position: absolute; right: var(--gutter); top: 4.75rem; width: 4rem; height: 4rem; overflow: visible; }
+.fx-stumps rect { fill: #fecaca; transform-box: fill-box; transform-origin: 50% 100%; }
+.fx-stumps .s1 { animation: kb-fx-s1 0.9s ease-in 0.15s both; }
+.fx-stumps .s2 { animation: kb-fx-s2 0.9s ease-in 0.15s both; }
+.fx-stumps .s3 { animation: kb-fx-s3 0.9s ease-in 0.15s both; }
+.fx-stumps .bail { fill: #fff; transform-origin: 50% 50%; }
+.fx-stumps .b1 { animation: kb-fx-b1 0.8s ease-out 0.1s both; }
+.fx-stumps .b2 { animation: kb-fx-b2 0.8s ease-out 0.1s both; }
+
+.feed-item { position: relative; }
+.feed-item[class*="glow-"]::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; opacity: 0; animation: kb-fx-glow 1.4s ease-out both; }
+.glow-six::after { box-shadow: 0 0 0 2px #f59e0b, 0 0 18px 3px rgb(245 158 11 / 0.6); }
+.glow-four::after { box-shadow: 0 0 0 2px #3b82f6, 0 0 18px 3px rgb(59 130 246 / 0.55); }
 .ball-in { animation: kb-slide var(--dur-base) var(--ease-out) both; }
 .score-tick { display: inline-block; animation: kb-tick 300ms var(--ease-out) both; }
 
-@keyframes kb-fx-burst { 0% { transform: scale(0.3); opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } }
-@keyframes kb-fx-six-word { 0% { transform: scale(0.2); opacity: 0; } 25% { transform: scale(1.3); opacity: 1; } 40% { transform: scale(1); } 80% { transform: scale(1); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
-@keyframes kb-fx-sweep { 0% { transform: translateX(-100%); opacity: 1; } 100% { transform: translateX(100%); opacity: 1; } }
-@keyframes kb-fx-four-word { 0% { transform: translateX(2rem); opacity: 0; } 25%, 75% { transform: none; opacity: 1; } 100% { transform: translateX(-1rem); opacity: 0; } }
+@keyframes kb-fx-flash { 0% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes kb-fx-zoom { 40% { transform: scale(1.02); } }
+@keyframes kb-fx-six-word { 0% { transform: scale(0.2); opacity: 0; } 22% { transform: scale(1.35); opacity: 1; } 36% { transform: scale(1); } 85% { transform: scale(1); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
+@keyframes kb-fx-four-word { 0% { transform: translateX(-60%) skewX(-14deg); opacity: 0; } 20%, 80% { transform: skewX(-8deg); opacity: 1; } 100% { transform: translateX(10%) skewX(-8deg); opacity: 0; } }
+@keyframes kb-fx-x { from { transform: translateX(0); } to { transform: translateX(84cqw); } }
+@keyframes kb-fx-y { 0% { transform: translateY(0) scale(var(--k, 1)); } 85% { opacity: var(--o, 1); } 100% { transform: translateY(-80cqh) scale(calc(var(--k, 1) * 0.6)); opacity: 0; } }
+@keyframes kb-fx-confetti { 0% { transform: translate(0, 0) rotate(0) scale(0.4); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) rotate(var(--r)) scale(1); opacity: 0; } }
+@keyframes kb-fx-race { from { transform: translateX(-6rem); } to { transform: translateX(calc(100cqw + 1rem)); } }
+@keyframes kb-fx-puff { 0% { transform: scale(0.3); opacity: 0.7; } 100% { transform: translateY(-0.6rem) scale(2.2); opacity: 0; } }
+@keyframes kb-fx-ripple { 0% { transform: scale(0.2); opacity: 0.9; } 100% { transform: scale(4); opacity: 0; } }
+@keyframes kb-fx-glow { 0% { opacity: 0; } 20%, 60% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes kb-fx-s1 { to { transform: translate(-1.6rem, -0.4rem) rotate(-70deg); opacity: 0; } }
+@keyframes kb-fx-s2 { to { transform: translate(0.3rem, -2.5rem) rotate(25deg); opacity: 0; } }
+@keyframes kb-fx-s3 { to { transform: translate(1.6rem, -0.4rem) rotate(70deg); opacity: 0; } }
+@keyframes kb-fx-b1 { to { transform: translate(-1.6rem, -2.6rem) rotate(-300deg); opacity: 0; } }
+@keyframes kb-fx-b2 { to { transform: translate(1.8rem, -2.8rem) rotate(320deg); opacity: 0; } }
 @keyframes kb-fx-pulse { 0%, 60% { opacity: 1; } 30% { opacity: 0.3; } 100% { opacity: 0; } }
-@keyframes kb-fx-wicket-word { 0% { transform: scale(2.2) rotate(-8deg); opacity: 0; } 20% { transform: scale(1) rotate(-4deg); opacity: 1; } 80% { transform: scale(1) rotate(-4deg); opacity: 1; } 100% { opacity: 0; } }
+@keyframes kb-fx-wicket-word { 0% { transform: scale(2.2) rotate(-8deg); opacity: 0; } 20%, 80% { transform: scale(1) rotate(-4deg); opacity: 1; } 100% { opacity: 0; } }
 @keyframes kb-fx-shake { 0%, 100% { transform: none; } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 @keyframes kb-fx-reduced-word { 0%, 100% { opacity: 0; } 15%, 80% { opacity: 1; } }
 @keyframes kb-fx-reduced-tint { 0%, 100% { opacity: 0; } 15%, 80% { opacity: 1; } }
@@ -356,6 +388,9 @@ input, select, textarea { font-size: max(1rem, 16px); }
   .scoreboard.fx-six::before, .scoreboard.fx-four::before, .scoreboard.fx-wicket::before { transform: none !important; animation: kb-fx-reduced-tint 1s linear both !important; background: rgb(251 191 36 / 0.25); box-shadow: none; }
   .scoreboard.fx-four::before { background: rgb(147 197 253 / 0.3); }
   .scoreboard.fx-wicket::before { background: rgb(220 38 38 / 0.45); }
-  .scoreboard.fx-six::after, .scoreboard.fx-four::after, .scoreboard.fx-wicket::after { transform: none !important; animation: kb-fx-reduced-word 1s linear both !important; }
+    .fx-six .hero-in { animation: none !important; }
+  .fx-layer > :not(.fx-word) { display: none; }
+  .fx-layer .fx-word { transform: none !important; animation: kb-fx-reduced-word 1s linear both !important; }
+  .feed-item[class*="glow-"]::after { animation: none !important; opacity: 1; }
   .fx-wicket .bubble.wicket { animation: none !important; }
 }

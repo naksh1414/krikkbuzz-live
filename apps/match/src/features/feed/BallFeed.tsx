@@ -25,7 +25,7 @@ export function BallFeed({ balls, commentary, all = false }: { balls: Ball[]; co
           <p className="over-sep"><span>Over {o.over + 1}</span><span className="num">{o.runs} runs{o.wickets ? `, ${o.wickets} wkt` : ''}</span></p>
           <ol className="feed">
             {[...o.balls].reverse().map((b) => (
-              <li key={b.seq} className={`feed-item${b.wicket ? ' is-wicket' : ''}${b.seq > first.current ? ' ball-in' : ''}`} onAnimationEnd={done}>
+              <li key={b.seq} className={`feed-item${b.wicket ? ' is-wicket' : ''}${b.seq > first.current ? ` ball-in${ballKind(b) === 'six' || ballKind(b) === 'four' ? ` glow-${ballKind(b)}` : ''}` : ''}`} onAnimationEnd={done}>
                 <span className="over num">{b.over}.{b.ballInOver}</span>
                 <span className={`bubble ${ballKind(b)}`} role="img" aria-label={ballWords(b)}>{ballLabel(b)}</span>
                 <div>

@@ -83,7 +83,7 @@ export function MatchView({ id }: { id: string }) {
     <>
       <div className="hero">
         {!ended && feed.status === 'reconnecting' && <p role="status" className="banner">Reconnecting, showing the last known score.</p>}
-        <Scoreboard final={final} card={card} balls={shown} status={feed.status} fxRef={fx.ref} onAnimationEnd={fx.onAnimationEnd} />
+        <Scoreboard final={final} card={card} balls={shown} status={feed.status} event={fx.event} fxRef={fx.ref} onAnimationEnd={fx.onAnimationEnd} />
       </div>
       <main className="page stack main-pad">
         <div className="row-between">
