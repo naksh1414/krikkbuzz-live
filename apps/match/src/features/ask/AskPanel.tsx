@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { ApiError, ask, useUser } from '@krik/shared';
 
 const CHIPS = ['Who is the top scorer?', 'How many wickets have fallen?', 'What is the current run rate?', 'Who has the most wickets?', 'How many sixes so far?'];
@@ -10,26 +10,14 @@ function explain(e: unknown): string {
   return e instanceof Error ? e.message : 'Could not get an answer';
 }
 
-type Recognition = {
-  lang: string; interimResults: boolean; start(): void; stop(): void;
-  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-  onend: (() => void) | null; onerror: (() => void) | null;
-};
-type SpeechWindow = { SpeechRecognition?: new () => Recognition; webkitSpeechRecognition?: new () => Recognition };
-const recognitionCtor = () => { const w = window as unknown as SpeechWindow; return w.SpeechRecognition ?? w.webkitSpeechRecognition; };
-
 export function AskPanel({ id }: { id: string }) {
   const user = useUser();
   const [q, setQ] = useState('');
   const [answer, setAnswer] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [listening, setListening] = useState(false);
-  const [voice, setVoice] = useState(false);
   const [aloud, setAloud] = useState(false);
-  const rec = useRef<Recognition | null>(null);
-  useEffect(() => { setVoice(!!recognitionCtor()); }, []);
-  useEffect(() => () => { rec.current?.stop(); window.speechSynthesis?.cancel(); }, []);
+  useEffect(() => () => window.speechSynthesis?.cancel(), []);
 
   async function run(question: string) {
     const t = question.trim();
@@ -46,18 +34,6 @@ export function AskPanel({ id }: { id: string }) {
     setBusy(false);
   }
 
-  function listen() {
-    const Ctor = recognitionCtor();
-    if (!Ctor) return;
-    if (listening) { rec.current?.stop(); return; }
-    const r = new Ctor();
-    r.lang = 'en-IN'; r.interimResults = false;
-    r.onresult = (e) => { const t = e.results[0]?.[0]?.transcript; if (t) void run(t); };
-    r.onend = () => setListening(false);
-    r.onerror = () => { setListening(false); setError('Could not hear that. Check the microphone permission and try again.'); };
-    rec.current = r; setListening(true); r.start();
-  }
-
   const off = !user || busy;
   const busyMsg = answer?.startsWith('The assistant is busy');
   return (
@@ -70,12 +46,6 @@ export function AskPanel({ id }: { id: string }) {
       <form onSubmit={(e: FormEvent) => { e.preventDefault(); void run(q); }} className="row-input">
         <label htmlFor="ask-q" className="sr-only">Question</label>
         <input id="ask-q" value={q} onChange={(e) => setQ(e.target.value)} maxLength={300} disabled={!user} placeholder="Who is the top scorer?" />
-        {voice && (
-          <button type="button" className="btn secondary" onClick={listen} disabled={off && !listening} aria-pressed={listening} aria-label={listening ? 'Stop listening' : 'Ask by voice'}>
-            <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
-            {listening ? 'Listening' : ''}
-          </button>
-        )}
         <button className="btn" type="submit" disabled={off || !q.trim()}>{busy ? 'Asking' : 'Ask'}</button>
       </form>
       {'speechSynthesis' in globalThis && (
