@@ -5,19 +5,19 @@ import type { Ball } from './types.js';
 export const ballEvents = new EventEmitter();
 
 const COLS = `match_id AS "matchId", seq, cycle, innings, over, ball_in_over AS "ballInOver", legal,
-  runs_bat AS "runsBat", extras, extra_type AS "extraType", wicket, batter, bowler, commentary`;
+  runs_bat AS "runsBat", extras, extra_type AS "extraType", wicket, batter, non_striker AS "nonStriker", bowler, commentary`;
 
-export async function appendBall(matchId: string, b: Omit<Ball, 'seq' | 'matchId' | 'commentary'>): Promise<Ball> {
+export async function appendBall(matchId: string, b: Omit<Ball, 'seq' | 'matchId' | 'commentary' | 'nonStriker'> & { nonStriker?: string | null }): Promise<Ball> {
   const c = await pool.connect();
   let ball: Ball;
   try {
     await c.query('BEGIN');
     await c.query('SELECT 1 FROM matches WHERE id=$1 FOR UPDATE', [matchId]); // serialises seq allocation
     const { rows } = await c.query(
-      `INSERT INTO balls (match_id, seq, cycle, innings, over, ball_in_over, legal, runs_bat, extras, extra_type, wicket, batter, bowler)
-       VALUES ($1, (SELECT COALESCE(MAX(seq),0)+1 FROM balls WHERE match_id=$1), $2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+      `INSERT INTO balls (match_id, seq, cycle, innings, over, ball_in_over, legal, runs_bat, extras, extra_type, wicket, batter, bowler, non_striker)
+       VALUES ($1, (SELECT COALESCE(MAX(seq),0)+1 FROM balls WHERE match_id=$1), $2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
        RETURNING ${COLS}`,
-      [matchId, b.cycle, b.innings, b.over, b.ballInOver, b.legal, b.runsBat, b.extras, b.extraType, b.wicket, b.batter, b.bowler],
+      [matchId, b.cycle, b.innings, b.over, b.ballInOver, b.legal, b.runsBat, b.extras, b.extraType, b.wicket, b.batter, b.bowler, b.nonStriker ?? null],
     );
     ball = rows[0];
     await c.query('COMMIT');

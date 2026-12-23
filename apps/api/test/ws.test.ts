@@ -47,6 +47,14 @@ afterEach(async () => {
 afterAll(() => pool.end());
 
 describe('ws replay', () => {
+  it('ball payload carries nonStriker', async () => {
+    await start();
+    const c = client('matchId=demo&since=0');
+    await c.opened;
+    await appendBall('demo', { ...nb(), nonStriker: 'c' });
+    await waitFor(() => c.msgs.length === 1);
+    expect(c.msgs[0]).toMatchObject({ type: 'ball', batter: 'a', nonStriker: 'c' });
+  });
   it('replays 1..5 then live 6 in order', async () => {
     for (let i = 0; i < 5; i++) await appendBall('demo', nb());
     await start();

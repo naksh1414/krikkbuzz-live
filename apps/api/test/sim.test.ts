@@ -114,3 +114,56 @@ describe('ticker', () => {
     expect((await ballsSince('demo', 0)).length).toBeGreaterThanOrEqual(5);
   });
 });
+
+describe('batting pair', () => {
+  const lineup = ['Rohit', 'Gill', 'Kohli', 'Iyer', 'Pant', 'Hardik', 'Jadeja', 'Axar', 'Shami', 'Bumrah', 'Siraj'];
+  const ran = (b: any) => b.runsBat + b.extras - (b.extraType === 'wide' || b.extraType === 'noball' ? 1 : 0);
+  it('openers first; non-striker never the striker', () => {
+    const { out } = play(1500, 5);
+    expect(out[0]!.batter).toBe('Rohit');
+    expect(out[0]!.nonStriker).toBe('Gill');
+    expect(out.every((b) => b.nonStriker && b.nonStriker !== b.batter)).toBe(true);
+  });
+  it('strike swaps on odd runs, at over end, not on a no-run wide', () => {
+    const { out } = play(1500, 5);
+    let odd = 0, over = 0, wide = 0;
+    for (let i = 0; i + 1 < out.length; i++) {
+      const [a, b] = [out[i]!, out[i + 1]!];
+      if (a.innings !== b.innings || a.cycle !== b.cycle || a.wicket) continue;
+      const overEnd = a.legal && a.ballInOver === 6;
+      const swapped = b.batter === a.nonStriker;
+      if (ran(a) % 2 === 1 && !overEnd) { odd++; expect(swapped).toBe(true); }
+      if (overEnd && ran(a) % 2 === 0) { over++; expect(swapped).toBe(true); }
+      if (a.extraType === 'wide' && ran(a) === 0) { wide++; expect(b.batter).toBe(a.batter); }
+    }
+    expect(odd).toBeGreaterThan(5); expect(over).toBeGreaterThan(3); expect(wide).toBeGreaterThan(0);
+  });
+  it('after a wicket the next batter takes strike; dismissed never returns', () => {
+    const { out } = play(1500, 5);
+    const inn = out.filter((b) => b.cycle === 0 && b.innings === 1);
+    const gone = new Set<string>();
+    let seenNew = 0;
+    for (let i = 0; i < inn.length; i++) {
+      const b = inn[i]!;
+      expect(gone.has(b.batter) || gone.has(b.nonStriker!)).toBe(false);
+      if (b.wicket) {
+        gone.add(b.batter);
+        const n = inn[i + 1];
+        if (n) { seenNew++; expect(n.batter).toBe(lineup[gone.size + 1]); expect(n.nonStriker).toBe(b.nonStriker); }
+      }
+    }
+    expect(seenNew).toBeGreaterThan(0);
+  });
+  it('is deterministic for a seed', () => {
+    expect(play(300, 9).out).toEqual(play(300, 9).out);
+  });
+  it('resume continues the same pair', async () => {
+    const full = play(40, 2).out;
+    const { resumeState } = await import('../src/sim/outcomes.js');
+    const s = resumeState(full[19]!, full.slice(0, 20).filter((b) => b.wicket).length);
+    const rng = createSeededRng(2);
+    let t = initialState(0, 1);
+    for (let i = 0; i < 20; i++) t = advance(t, nextDelivery(t, rng));
+    expect(s).toEqual(t);
+  });
+});

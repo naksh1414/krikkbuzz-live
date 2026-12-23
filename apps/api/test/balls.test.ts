@@ -67,3 +67,28 @@ describe('emit isolation', () => {
     } finally { ballEvents.off('ball', bad); }
   });
 });
+
+describe('non-striker', () => {
+  it('stored and returned over REST', async () => {
+    await appendBall('demo', { ...nb(), nonStriker: 'c' });
+    const r = await request(app).get('/api/matches/demo/balls?since=0');
+    expect(r.body.balls[0]).toMatchObject({ batter: 'a', nonStriker: 'c' });
+  });
+  it('seeded balls are all backfilled; backfill is idempotent', async () => {
+    const q = "SELECT COUNT(*)::int n FROM balls WHERE non_striker IS NULL AND match_id <> 'demo'";
+    expect((await pool.query(q)).rows[0].n).toBe(0);
+    await pool.query("UPDATE balls SET non_striker=NULL WHERE match_id='ind-aus-1'");
+    const before = (await pool.query("SELECT seq, non_striker FROM balls WHERE match_id='pak-nz-3' ORDER BY seq")).rows;
+    await migrate();
+    expect((await pool.query(q)).rows[0].n).toBe(0);
+    const rows = (await ballsSince('ind-aus-1', 0));
+    expect(rows.every((b) => b.nonStriker && b.nonStriker !== b.batter)).toBe(true);
+    await migrate();
+    expect((await pool.query("SELECT seq, non_striker FROM balls WHERE match_id='pak-nz-3' ORDER BY seq")).rows).toEqual(before);
+  });
+  it('legacy demo balls get a non-striker too', async () => {
+    await pool.query("INSERT INTO balls (match_id,seq,cycle,innings,over,ball_in_over,legal,runs_bat,batter,bowler) VALUES ('demo',1,0,1,0,1,true,0,'Rohit','x'),('demo',2,0,1,0,2,true,0,'Rohit','x')");
+    await migrate();
+    expect((await ballsSince('demo', 0)).map((b) => b.nonStriker)).toEqual(['Gill', 'Gill']);
+  });
+});

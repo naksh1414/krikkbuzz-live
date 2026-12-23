@@ -5,6 +5,7 @@ export type BallDraft = Omit<Ball, 'seq' | 'matchId' | 'commentary'>;
 export type SimState = {
   cycle: number; innings: 1 | 2; over: number; legalInOver: number; wickets: number;
   batters: string[]; bowler: string;
+  striker: string; nonStriker: string; next: number; // next: index in batters of the next man in
 };
 
 const SIDE_A = ['Rohit', 'Gill', 'Kohli', 'Iyer', 'Pant', 'Hardik', 'Jadeja', 'Axar', 'Shami', 'Bumrah', 'Siraj'];
@@ -14,7 +15,8 @@ const bowlerFor = (i: 1 | 2, over: number) => lineup(i === 1 ? 2 : 1)[10 - (over
 const OVERS = 20;
 
 export function initialState(cycle: number, innings: 1 | 2): SimState {
-  return { cycle, innings, over: 0, legalInOver: 0, wickets: 0, batters: lineup(innings), bowler: bowlerFor(innings, 0) };
+  const batters = lineup(innings);
+  return { cycle, innings, over: 0, legalInOver: 0, wickets: 0, batters, bowler: bowlerFor(innings, 0), striker: batters[0]!, nonStriker: batters[1]!, next: 2 };
 }
 
 // cumulative weights: dot 35, 1 30, 2 8, 4 12, 6 5, wide 4, noball 2, wicket 4
@@ -32,7 +34,7 @@ export function nextDelivery(s: SimState, rng: Rng): BallDraft {
     cycle: s.cycle, innings: s.innings, over: s.over,
     ballInOver: s.legalInOver + (legal ? 1 : 0), // illegal ball repeats the count
     legal, runsBat: pick.runsBat ?? 0, extras: pick.extras ?? 0, extraType: pick.extraType ?? null,
-    wicket: pick.wicket ?? false, batter: s.batters[Math.min(s.wickets, 10)]!, bowler: s.bowler,
+    wicket: pick.wicket ?? false, batter: s.striker, nonStriker: s.nonStriker, bowler: s.bowler,
   };
 }
 
@@ -41,10 +43,14 @@ export function advance(s: SimState, b: BallDraft): SimState {
   let { over, legalInOver } = s;
   if (b.legal) legalInOver++;
   if (legalInOver === 6) { over++; legalInOver = 0; }
+  let { striker, nonStriker, next } = s;
+  if (b.wicket) { striker = s.batters[Math.min(next++, 10)]!; } // shortcut: dismissed man is always the striker, no run-outs or crossed ends
+  else if ((b.runsBat + b.extras - (b.extraType === 'wide' || b.extraType === 'noball' ? 1 : 0)) % 2) [striker, nonStriker] = [nonStriker, striker];
+  if (legalInOver === 0 && b.legal) [striker, nonStriker] = [nonStriker, striker]; // over just ended
   if (over >= OVERS || wickets >= 10) {
     return s.innings === 1 ? initialState(s.cycle, 2) : initialState(s.cycle + 1, 1);
   }
-  return { ...s, over, legalInOver, wickets, bowler: bowlerFor(s.innings, over) };
+  return { ...s, over, legalInOver, wickets, striker, nonStriker, next, bowler: bowlerFor(s.innings, over) };
 }
 
 // state to continue from after `last` (null = fresh); wickets = wickets in last.innings including last
@@ -54,6 +60,24 @@ export function resumeState(last: BallDraft | null, wickets: number): SimState {
     cycle: last.cycle, innings: last.innings, over: last.over,
     legalInOver: last.ballInOver - (last.legal ? 1 : 0), wickets: wickets - (last.wicket ? 1 : 0),
     batters: lineup(last.innings), bowler: last.bowler,
+    striker: last.batter, next: wickets - (last.wicket ? 1 : 0) + 2,
+    nonStriker: last.nonStriker ?? lineup(last.innings).find((p) => p !== last.batter)!, // old rows without a partner
   };
   return advance(before, last);
+}
+
+// non-striker per ball of one innings, from the striker alone: the pair only changes when a wicket falls.
+// null once a striker is not in the pair (cannot infer).
+export function inferNonStrikers(innings: 1 | 2, strikers: string[], wickets: boolean[]): (string | null)[] {
+  const order = lineup(innings);
+  let pair = [order[0]!, order[1]!];
+  let next = 2;
+  let lost = false;
+  return strikers.map((st, i) => {
+    const at = pair.indexOf(st);
+    if (lost || at < 0) { lost = true; return null; }
+    const non = pair[1 - at]!;
+    if (wickets[i]) pair = [order[Math.min(next++, 10)]!, non];
+    return non;
+  });
 }

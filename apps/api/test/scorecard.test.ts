@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { scorecard } from '../src/matches/scorecard.js';
 import type { Ball } from '../src/matches/types.js';
 
-const b = (o: Partial<Ball> = {}): Ball => ({ matchId: 'm', seq: 1, cycle: 0, innings: 1, over: 0, ballInOver: 0, legal: true, runsBat: 0, extras: 0, extraType: null, wicket: false, batter: 'a', bowler: 'b', commentary: null, ...o });
+const b = (o: Partial<Ball> = {}): Ball => ({ matchId: 'm', seq: 1, cycle: 0, innings: 1, over: 0, ballInOver: 0, legal: true, runsBat: 0, extras: 0, extraType: null, wicket: false, batter: 'a', nonStriker: 'c', bowler: 'b', commentary: null, ...o });
 
 describe('scorecard', () => {
   it('3 legal + wide + wicket', () => {

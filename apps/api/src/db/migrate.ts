@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import { config } from '../config.js';
 import { pool } from './pool.js';
 import { playMatch } from '../sim/history.js';
+import { inferNonStrikers } from '../sim/outcomes.js';
 
 const schema = readFileSync(new URL('./schema.sql', import.meta.url), 'utf8');
 
@@ -39,11 +40,11 @@ async function seedPast(): Promise<void> {
       if (!m.rowCount) continue;
       const { balls, result } = playMatch(i + 1, t1, t2);
       await c.query('UPDATE matches SET result=$2 WHERE id=$1', [id, result]);
-      const v = balls.map((b, n) => [id, n + 1, b.cycle, b.innings, b.over, b.ballInOver, b.legal, b.runsBat, b.extras, b.extraType, b.wicket, b.batter, b.bowler]);
+      const v = balls.map((b, n) => [id, n + 1, b.cycle, b.innings, b.over, b.ballInOver, b.legal, b.runsBat, b.extras, b.extraType, b.wicket, b.batter, b.bowler, b.nonStriker]);
       await c.query(
-        `INSERT INTO balls (match_id, seq, cycle, innings, over, ball_in_over, legal, runs_bat, extras, extra_type, wicket, batter, bowler)
-         SELECT * FROM unnest($1::text[],$2::int[],$3::int[],$4::int[],$5::int[],$6::int[],$7::bool[],$8::int[],$9::int[],$10::text[],$11::bool[],$12::text[],$13::text[])`,
-        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((k) => v.map((r) => r[k])),
+        `INSERT INTO balls (match_id, seq, cycle, innings, over, ball_in_over, legal, runs_bat, extras, extra_type, wicket, batter, bowler, non_striker)
+         SELECT * FROM unnest($1::text[],$2::int[],$3::int[],$4::int[],$5::int[],$6::int[],$7::bool[],$8::int[],$9::int[],$10::text[],$11::bool[],$12::text[],$13::text[],$14::text[])`,
+        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].map((k) => v.map((r) => r[k])),
       );
     }
     await c.query('COMMIT');
@@ -55,12 +56,28 @@ async function seedPast(): Promise<void> {
   }
 }
 
+// fills non_striker on rows written before it existed; only touches innings that still have NULLs
+async function backfillNonStrikers(): Promise<void> {
+  const todo = await pool.query('SELECT DISTINCT match_id, cycle, innings FROM balls WHERE non_striker IS NULL');
+  for (const t of todo.rows) {
+    const { rows } = await pool.query(
+      'SELECT seq, batter, wicket FROM balls WHERE match_id=$1 AND cycle=$2 AND innings=$3 ORDER BY seq', [t.match_id, t.cycle, t.innings]);
+    const non = inferNonStrikers(t.innings, rows.map((r) => r.batter), rows.map((r) => r.wicket));
+    const hit = rows.map((r, i) => [r.seq, non[i]] as const).filter(([, n]) => n);
+    if (!hit.length) continue;
+    await pool.query(
+      'UPDATE balls b SET non_striker=u.n FROM unnest($2::int[], $3::text[]) AS u(s, n) WHERE b.match_id=$1 AND b.seq=u.s',
+      [t.match_id, hit.map((h) => h[0]), hit.map((h) => h[1])]);
+  }
+}
+
 export async function migrate(): Promise<void> {
   await pool.query(schema);
   await pool.query(
     "INSERT INTO matches (id, title, status) VALUES ('demo', 'Demo T20', 'live') ON CONFLICT DO NOTHING",
   );
   await seedPast();
+  await backfillNonStrikers();
   if (!(await pool.query('SELECT 1 FROM news_items LIMIT 1')).rowCount) {
     for (const [title, summary, hoursAgo] of SAMPLE_NEWS) {
       await pool.query(

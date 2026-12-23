@@ -27,6 +27,7 @@ CREATE TABLE IF NOT EXISTS balls (
   commentary TEXT,
   PRIMARY KEY (match_id, seq)
 );
+ALTER TABLE balls ADD COLUMN IF NOT EXISTS non_striker TEXT;
 CREATE TABLE IF NOT EXISTS predictions (
   user_id INTEGER NOT NULL REFERENCES users(id),
   match_id TEXT NOT NULL REFERENCES matches(id),
