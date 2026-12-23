@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { ApiError, ask, useUser } from '@krik/shared';
 
 const ENDED = ['Who won?', 'Who was the top scorer?', 'Who was the best bowler?', 'How many sixes were hit?'];
@@ -17,20 +17,13 @@ export function AskPanel({ id, ended = false }: { id: string; ended?: boolean })
   const [answer, setAnswer] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [aloud, setAloud] = useState(false);
-  useEffect(() => () => window.speechSynthesis?.cancel(), []);
 
   async function run(question: string) {
     const t = question.trim();
     if (!t || busy) return;
-    window.speechSynthesis?.cancel();
     setQ(t); setBusy(true); setError(null); setAnswer(null);
     try {
-      const a = await ask(id, t);
-      setAnswer(a);
-      if (aloud && window.speechSynthesis) {
-        const u = new SpeechSynthesisUtterance(a); u.lang = 'en-IN'; window.speechSynthesis.speak(u);
-      }
+      setAnswer(await ask(id, t));
     } catch (err) { setError(explain(err)); }
     setBusy(false);
   }
@@ -49,9 +42,6 @@ export function AskPanel({ id, ended = false }: { id: string; ended?: boolean })
         <input id="ask-q" value={q} onChange={(e) => setQ(e.target.value)} maxLength={300} disabled={!user} placeholder={ended ? 'Who won?' : 'Who is the top scorer?'} />
         <button className="btn" type="submit" disabled={off || !q.trim()}>{busy ? 'Asking' : 'Ask'}</button>
       </form>
-      {'speechSynthesis' in globalThis && (
-        <label className="row hint"><input type="checkbox" checked={aloud} onChange={(e) => { setAloud(e.target.checked); if (!e.target.checked) window.speechSynthesis.cancel(); }} /> Read answer aloud</label>
-      )}
       <div aria-live="polite" aria-busy={busy}>
         {busy && <div className="answer stack-sm" role="status"><span className="muted">Thinking</span><span className="skeleton" style={{ width: '90%' }} /><span className="skeleton" style={{ width: '60%' }} /></div>}
         {answer && (busyMsg ? <p className="alert warn">{answer}</p> : <p className="answer">{answer}</p>)}
