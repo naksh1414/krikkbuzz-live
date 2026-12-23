@@ -3,7 +3,7 @@ import { OpenAICompatProvider } from './openaiCompat.js';
 type Opts = { apiKey: string; model?: string; fetchFn?: typeof fetch };
 
 // free model ids change often: verify the default against the current OpenRouter model list
-export const OPENROUTER_DEFAULT_MODEL = 'meta-llama/llama-3.3-70b-instruct:free';
+export const OPENROUTER_DEFAULT_MODEL = 'nvidia/nemotron-3.5-lightning:free';
 
 export class OpenRouterProvider extends OpenAICompatProvider {
   constructor(o: Opts) {
