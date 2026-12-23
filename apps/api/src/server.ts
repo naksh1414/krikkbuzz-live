@@ -11,5 +11,5 @@ const container = buildContainer();
 const server = http.createServer(buildApp({ container }));
 attachWs(server, { hub: container.hub });
 container.start();
-startSimulator('demo', config.tickMs, container.simulator('demo'));
+startSimulator('demo', config.tickMs, container.simulator('demo'), { out: container.hub, overBreakMs: config.overBreakMs, inningsBreakMs: config.inningsBreakMs });
 server.listen(config.port, () => console.log(`api on :${config.port}`));

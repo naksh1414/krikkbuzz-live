@@ -16,6 +16,8 @@ export const config = {
   llmProvider: process.env.LLM_PROVIDER ?? 'groq',
   groqApiKey: process.env.GROQ_API_KEY ?? '',
   tickMs: Number(process.env.TICK_MS ?? 3000),
+  overBreakMs: Number(process.env.OVER_BREAK_MS ?? 30000),
+  inningsBreakMs: Number(process.env.INNINGS_BREAK_MS ?? process.env.OVER_BREAK_MS ?? 30000),
   authIpRatePerMin: Number(process.env.AUTH_IP_RATE_PER_MIN ?? 600),
   port: Number(process.env.PORT ?? 4000),
 };

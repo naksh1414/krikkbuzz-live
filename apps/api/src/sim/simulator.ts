@@ -1,5 +1,7 @@
 import type { Rng } from '../ports.js';
-import { appendBall, latestState } from '../matches/ballStore.js';
+import { appendBall, ballEvents, latestState } from '../matches/ballStore.js';
+import type { Ball } from '../matches/types.js';
+import type { Broadcaster } from '../ports.js';
 import { getMatch } from '../matches/repository.js';
 import { advance, nextDelivery, resumeState, type TeamsOf } from './outcomes.js';
 import { LEGACY, teamsOf } from './squads.js';
@@ -34,14 +36,38 @@ export function createSimulator(
   };
 }
 
-export function startSimulator(matchId: 'demo', tickMs: number, sim: Simulator = createSimulator(matchId)): { stop(): void } {
+export type Breaks = { out?: Broadcaster; overBreakMs?: number; inningsBreakMs?: number };
+
+// shortcut: a restart never waits out a break (balls carry no timestamp); add created_at to resume mid-break
+export function startSimulator(matchId: 'demo', tickMs: number, sim: Simulator = createSimulator(matchId), o: Breaks = {}): { stop(): void } {
+  const overMs = o.overBreakMs ?? 0, inningsMs = o.inningsBreakMs ?? overMs;
   let stopped = false;
+  let last: Ball | null = null;
+  const onBall = (b: Ball) => { if (b.matchId === matchId) last = b; };
+  ballEvents.on('ball', onBall);
   let t: NodeJS.Timeout;
+  const breakAfter = async (b: Ball): Promise<number> => {
+    if (!b.legal || b.ballInOver !== 6) {
+      if (!b.wicket || !inningsMs || (await latestState(matchId))!.wickets < 10) return 0;
+      return inningsMs; // tenth wicket ends the innings mid-over
+    }
+    return b.over === 19 ? inningsMs : overMs;
+  };
   const tick = async () => {
     if (stopped) return;
-    try { await sim.run(1); } catch (e) { console.error('sim tick failed', e); }
-    if (!stopped) t = setTimeout(tick, tickMs);
+    let wait = tickMs;
+    try {
+      last = null;
+      await sim.run(1);
+      const ms = last && (overMs || inningsMs) ? await breakAfter(last) : 0;
+      if (ms) {
+        wait = ms;
+        const b: Ball = last!;
+        o.out?.broadcast(matchId, { type: 'over_break', matchId, cycle: b.cycle, innings: b.innings, over: b.over, until: new Date(Date.now() + ms).toISOString(), durationMs: ms });
+      }
+    } catch (e) { console.error('sim tick failed', e); }
+    if (!stopped) t = setTimeout(tick, wait);
   };
   t = setTimeout(tick, tickMs);
-  return { stop() { stopped = true; clearTimeout(t); } };
+  return { stop() { stopped = true; clearTimeout(t); ballEvents.off('ball', onBall); } };
 }
