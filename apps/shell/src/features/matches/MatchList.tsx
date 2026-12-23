@@ -34,7 +34,7 @@ function Card({ m }: { m: MatchSummary }) {
         {/* Cross-zone: plain anchors on purpose */}
         <div className="row">
           <a className="btn sm" href={`/match/${m.id}`}>{live ? 'Watch live' : 'View scorecard'}</a>
-          {live ? <a className="btn secondary sm" href={`/play/${m.id}`}>Predict</a> : <a className="muted" href={`/match/${m.id}?replay=1`}>Replay</a>}
+          {live && <a className="btn secondary sm" href={`/play/${m.id}`}>Predict</a>}
         </div>
       </article>
     </li>
