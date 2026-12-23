@@ -1,7 +1,8 @@
 'use client';
-import { useRef, useState, useSyncExternalStore, type ComponentProps, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type KeyboardEvent } from 'react';
 import { currentScorecard, getMatch, getMatches, useAsync, type MatchDetail, type MatchSummary } from '@krik/shared';
 import { AskPanel } from '../ask/AskPanel';
+import { AtCrease } from '../scoreboard/AtCrease';
 import { BowlingTable } from '../scoreboard/BowlingTable';
 import { WormChart } from '../chart/WormChart';
 import { ChatPanel } from '../chat/ChatPanel';
@@ -16,8 +17,12 @@ import { EndedView } from './EndedView';
 import { WicketAlert } from './WicketAlert';
 import { useBallEffects } from './useBallEffects';
 import { useMatchFeed } from './useMatchFeed';
+import { useNow, useOverBreak } from './useOverBreak';
+import { chase, countdown, overSlots, partnership } from './derive';
 
 const TABS = [['feed', 'Feed'], ['card', 'Scorecard'], ['chat', 'Chat'], ['ask', 'Ask'], ['chart', 'Chart']] as const;
+// Page scroll thresholds (px) for the phone hero: far apart so the shrink itself cannot flip it back.
+const COLLAPSE = 240, EXPAND = 40;
 type Tab = (typeof TABS)[number][0];
 
 const WIDE = '(min-width: 64rem)';
@@ -29,8 +34,9 @@ const useWide = () => useSyncExternalStore(
 
 const Skeleton = () => (
   <main className="page stack" aria-busy="true" aria-label="Loading match">
-    <span className="skeleton" style={{ height: '9rem', borderRadius: 'var(--r-lg)' }} />
-    <span className="skeleton" style={{ height: '2.75rem' }} />
+    <span className="skeleton" style={{ height: '12rem', borderRadius: 'var(--r-lg)' }} />
+    <span className="skeleton" style={{ height: '8rem', borderRadius: 'var(--r-lg)' }} />
+    <span className="skeleton" style={{ height: '2.75rem', borderRadius: 'var(--r-pill)' }} />
     {[0, 1, 2].map((i) => <span key={i} className="skeleton" style={{ height: '4rem' }} />)}
   </main>
 );
@@ -77,13 +83,37 @@ function Body({ id, detail, feed }: { id: string; detail: MatchDetail | null; fe
   const fx = useBallEffects(balls, true);
   const wide = useWide();
   const [picked, setPicked] = useState<Tab>('feed');
+  const [compact, setCompact] = useState(false);
   const list = useRef<HTMLDivElement>(null);
   const tab = wide && picked === 'feed' ? 'card' : picked; // desktop shows the feed beside the tabs
   const visible = TABS.filter(([k]) => !(wide && k === 'feed'));
+  const d = useMemo(() => {
+    const card = currentScorecard(balls);
+    if (!card) return null;
+    const inn = balls.filter((b) => b.cycle === card.cycle && b.innings === card.innings);
+    const one = card.innings === 2 ? balls.filter((b) => b.cycle === card.cycle && b.innings === 1) : [];
+    const cur = currentBowler(inn);
+    return {
+      card, inn, bat: atCrease(inn), bowler: cur?.line ?? null, stand: partnership(inn),
+      chase: one.length ? chase(one.reduce((n, b) => n + b.runsBat + b.extras, 0), inn) : null,
+      now: { bat: atCrease(inn).flatMap((b) => b.name ?? []), bowl: cur?.line.name ?? null },
+    };
+  }, [balls]);
   const sc = useScorecard(id, tab === 'card', balls.length);
-  const card = currentScorecard(balls);
-  const inn = card ? balls.filter((b) => b.cycle === card.cycle && b.innings === card.innings) : [];
-  const now = { bat: atCrease(inn).flatMap((b) => b.name ?? []), bowl: currentBowler(inn)?.line.name ?? null };
+  const over = useOverBreak(id);
+  const last = balls.at(-1);
+  const brk = over.brk && last && over.brk.cycle === last.cycle && over.brk.innings === last.innings && over.brk.over === last.over ? over.brk : null;
+  const now = useNow(!!brk && Date.now() < brk.until);
+  const cd = brk ? countdown(brk.until, now) : null;
+  const onBreak = brk && cd && cd.secs > 0 ? { label: cd.label, frac: Math.min(1, (brk.until - now) / brk.durationMs) } : null;
+  const slots = useMemo(() => overSlots(d?.inn ?? [], !!onBreak), [d, onBreak]);
+  const alert = useMemo(() => <WicketAlert event={fx.event} />, [fx.event]);
+  useEffect(() => {
+    let raf = 0;
+    const on = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => setCompact((c) => (c ? scrollY > EXPAND : scrollY > COLLAPSE))); };
+    addEventListener('scroll', on, { passive: true });
+    return () => { removeEventListener('scroll', on); cancelAnimationFrame(raf); };
+  }, []);
   function keys(e: KeyboardEvent) {
     const i = visible.findIndex(([k]) => k === tab);
     const n = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? visible.length - 1 : null;
@@ -93,33 +123,38 @@ function Body({ id, detail, feed }: { id: string; detail: MatchDetail | null; fe
     setPicked(k);
     list.current?.querySelector<HTMLElement>(`#tab-${k}`)?.focus();
   }
+  const card = d?.card ?? null;
 
   return (
-    <>
-      <div className="hero">
-        {status === 'reconnecting' && <p role="status" className="banner">Reconnecting, showing the last known score.</p>}
-        <Scoreboard name={card ? detail?.teams[battingSide(detail, card.innings)].name : undefined} card={card} balls={balls} status={status} event={fx.event} fxRef={fx.ref} onAnimationEnd={fx.onAnimationEnd} />
-      </div>
-      <main className="page stack main-pad">
-        <div className="row-between"><WicketAlert event={fx.event} /></div>
-        <div className="cols">
-          <div ref={list} className="tabs fill" role="tablist" aria-label="Match sections" onKeyDown={keys}>
-            {TABS.map(([k, label]) => (
-              <button key={k} id={`tab-${k}`} type="button" role="tab" className="tab" hidden={wide && k === 'feed'}
-                aria-selected={tab === k} aria-controls={`panel-${k}`} tabIndex={tab === k ? 0 : -1} onClick={() => setPicked(k)}>{label}</button>
-            ))}
-          </div>
-          <div id="panel-feed" role="tabpanel" aria-labelledby="tab-feed" className="feed-panel scroll" hidden={!wide && tab !== 'feed'}>
-            <BallFeed balls={balls} commentary={feed.commentary} />
-          </div>
-          <div className="side">
-            <div id="panel-card" role="tabpanel" aria-labelledby="tab-card" hidden={tab !== 'card'}><ScorecardPanel sc={sc} detail={detail} now={now} /></div>
-            <div id="panel-chat" role="tabpanel" aria-labelledby="tab-chat" hidden={tab !== 'chat'}><ChatPanel id={id} live={feed.chat} active={tab === 'chat'} /></div>
-            <div id="panel-ask" role="tabpanel" aria-labelledby="tab-ask" hidden={tab !== 'ask'}><AskPanel id={id} /></div>
-            <div id="panel-chart" role="tabpanel" aria-labelledby="tab-chart" hidden={tab !== 'chart'}><WormChart balls={balls} card={card} />{card && <BowlingTable inn={inn} />}</div>
-          </div>
+    <main className="live">
+      <div className="col-main">
+        <div className="hero" data-compact={compact || undefined}>
+          {status === 'reconnecting' && <p role="status" className="banner">Reconnecting, showing the last known score.</p>}
+          <Scoreboard team={card ? detail?.teams[battingSide(detail, card.innings)] : undefined} card={card} status={status} chase={d?.chase ?? null}
+            slots={slots} brk={onBreak} alert={alert} event={fx.event} fxRef={fx.ref} onAnimationEnd={fx.onAnimationEnd} />
         </div>
-      </main>
-    </>
+        <div className="crease-slot"><AtCrease bat={d?.bat ?? []} bowler={d?.bowler ?? null} stand={d ? d.stand : null} /></div>
+        <section id="panel-feed" role="tabpanel" aria-labelledby="tab-feed" className="card flush feedcard" hidden={!wide && tab !== 'feed'}>
+          <h2 className="h-sec feed-title">Commentary</h2>
+          <div className="feed-scroll">
+            <BallFeed balls={balls} commentary={feed.commentary} summaries={over.summaries} hotKey={brk && onBreak ? `${brk.cycle}-${brk.innings}-${brk.over}` : null} />
+          </div>
+        </section>
+      </div>
+      <div className="col-side">
+        <div ref={list} className="seg" role="tablist" aria-label="Match sections" onKeyDown={keys}>
+          {TABS.map(([k, label]) => (
+            <button key={k} id={`tab-${k}`} type="button" role="tab" hidden={wide && k === 'feed'}
+              aria-selected={tab === k} aria-controls={`panel-${k}`} tabIndex={tab === k ? 0 : -1} onClick={() => setPicked(k)}>{label}</button>
+          ))}
+        </div>
+        <div className="panels">
+          <div id="panel-card" role="tabpanel" aria-labelledby="tab-card" hidden={tab !== 'card'}><ScorecardPanel sc={sc} detail={detail} now={d?.now ?? { bat: [], bowl: null }} /></div>
+          <div id="panel-chat" role="tabpanel" aria-labelledby="tab-chat" hidden={tab !== 'chat'}><ChatPanel id={id} live={feed.chat} active={tab === 'chat'} /></div>
+          <div id="panel-ask" role="tabpanel" aria-labelledby="tab-ask" hidden={tab !== 'ask'}><AskPanel id={id} /></div>
+          <div id="panel-chart" role="tabpanel" aria-labelledby="tab-chart" hidden={tab !== 'chart'}><WormChart balls={balls} card={card} />{d && <BowlingTable inn={d.inn} />}</div>
+        </div>
+      </div>
+    </main>
   );
 }
