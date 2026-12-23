@@ -4,7 +4,7 @@ import type { LLMProvider } from './provider.js';
 type Opts = { apiKey: string; model?: string; fetchFn?: typeof fetch };
 
 // model names change: check this default against the current Gemini API docs
-export const GEMINI_DEFAULT_MODEL = 'gemini-2.5-flash';
+export const GEMINI_DEFAULT_MODEL = 'gemini-3.5-flash-lite';
 
 export class GeminiProvider implements LLMProvider {
   constructor(private o: Opts) {}
