@@ -1,53 +1,74 @@
-'use client';
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { ApiError, getChat, sendChat, useAsync, useUser, type ChatMsg } from '@krik/shared';
+import { Empty } from '../ui/Empty';
 
-function explain(e: unknown): string {
-  if (e instanceof ApiError && e.status === 429) return 'Slow down: 5 messages per 10 seconds.';
-  if (e instanceof ApiError && e.status === 422) return 'Message blocked by moderation.';
-  if (e instanceof ApiError && e.status === 401) return 'Log in to chat.';
-  return e instanceof Error ? e.message : 'Could not send';
+const MAX = 300;
+type Fail = { text: string; login?: boolean };
+
+function explain(e: unknown): Fail {
+  if (e instanceof ApiError && e.status === 429) return { text: 'Slow down: 5 messages per 10 seconds' };
+  if (e instanceof ApiError && e.status === 422) return { text: 'That message was blocked. Please keep it friendly.' };
+  if (e instanceof ApiError && e.status === 401) return { text: 'Your session ended.', login: true };
+  return { text: e instanceof Error ? e.message : 'Could not send' };
 }
 
-export function ChatPanel({ id, live }: { id: string; live: ChatMsg[] }) {
+const time = (at: string) => new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+export function ChatPanel({ id, live, active = true }: { id: string; live: ChatMsg[]; active?: boolean }) {
   const user = useUser();
   const history = useAsync(() => getChat(id), [id]);
-  const [error, setError] = useState<string | null>(null);
+  const [text, setText] = useState('');
+  const [error, setError] = useState<Fail | null>(null);
   const [busy, setBusy] = useState(false);
+  const log = useRef<HTMLUListElement>(null);
+  const stick = useRef(true); // follow new messages unless the reader scrolled up
   const msgs = useMemo(() => {
     const m = new Map<number, ChatMsg>();
     for (const x of [...(history.data ?? []), ...live]) m.set(x.id, x);
     return [...m.values()].sort((a, b) => a.id - b.id).slice(-50);
   }, [history.data, live]);
-  useEffect(() => { document.getElementById('chat-log')?.scrollTo({ top: 1e9 }); }, [msgs.length]);
+  useEffect(() => { if (stick.current) log.current?.scrollTo({ top: log.current.scrollHeight }); }, [msgs.length, active]);
 
-  async function submit(e: FormEvent<HTMLFormElement>) {
+  async function submit(e: FormEvent) {
     e.preventDefault();
-    const form = e.currentTarget;
-    const text = String(new FormData(form).get('text')).trim();
-    if (!text) return;
+    const t = text.trim();
+    if (!t || busy) return;
     setBusy(true); setError(null);
-    try { await sendChat(id, text); form.reset(); } catch (err) { setError(explain(err)); }
+    try { await sendChat(id, t); setText(''); stick.current = true; } catch (err) { setError(explain(err)); }
     setBusy(false);
   }
 
   return (
-    <section className="card" aria-label="Chat">
-      <h2>Chat</h2>
-      <ul id="chat-log" className="chat-log list" tabIndex={0} aria-label="Chat messages">
-        {msgs.length === 0 && <li className="muted">No messages yet.</li>}
-        {msgs.map((m) => <li key={m.id}><strong>{m.user.name}</strong> {m.text}</li>)}
-      </ul>
+    <section className="card tight stack" aria-label="Chat">
+      <h2>Fan chat</h2>
+      {msgs.length === 0 ? (
+        <Empty icon="chat" title="No messages yet">Be the first to say something.</Empty>
+      ) : (
+        <ul
+          ref={log} className="chat-log scroll" tabIndex={0} aria-label="Chat messages"
+          onScroll={(e) => { const el = e.currentTarget; stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48; }}
+        >
+          {msgs.map((m) => (
+            <li key={m.id} className={`msg${m.user.id === user?.id ? ' me' : ''}`}>
+              <span className="author">{m.user.id === user?.id ? 'You' : m.user.name} <span className="when num">{time(m.at)}</span></span>
+              {m.text}
+            </li>
+          ))}
+        </ul>
+      )}
+      {error && <p role="alert" className="alert error">{error.text} {error.login && <a href="/login">Log in again</a>}</p>}
       {user ? (
-        <form onSubmit={submit} className="row-input">
-          <label htmlFor="chat-text" className="sr-only">Message</label>
-          <input id="chat-text" name="text" maxLength={300} required autoComplete="off" placeholder="Say something" />
-          <button className="btn" type="submit" disabled={busy}>Send</button>
+        <form onSubmit={submit} className="composer stack-sm">
+          <div className="row-input">
+            <label htmlFor="chat-text" className="sr-only">Message</label>
+            <input id="chat-text" value={text} onChange={(e) => setText(e.target.value)} maxLength={MAX} autoComplete="off" placeholder="Say something" />
+            <button className="btn" type="submit" disabled={busy || !text.trim()}>Send</button>
+          </div>
+          <p className="hint num" aria-live="off">{text.length}/{MAX}</p>
         </form>
       ) : (
         <p className="muted"><a href="/login">Log in</a> to chat.</p>
       )}
-      {error && <p role="alert" className="alert">{error}</p>}
     </section>
   );
 }
