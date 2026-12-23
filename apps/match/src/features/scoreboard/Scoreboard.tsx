@@ -5,12 +5,15 @@ import { currentBatters } from './batters';
 
 const STATUS: Record<SocketStatus, string> = { connecting: 'Connecting', live: 'LIVE', reconnecting: 'Offline' };
 
+export type Final = { title: string; result: string | null; totals: { innings: number; runs: number; wickets: number; overs: string }[] };
+
 type Props = {
+  final?: Final;
   card: Card | null; balls: Ball[]; status: SocketStatus;
   fxRef: Ref<HTMLElement>; onAnimationEnd: AnimationEventHandler<HTMLElement>;
 };
 
-export function Scoreboard({ card, balls, status, fxRef, onAnimationEnd }: Props) {
+export function Scoreboard({ final, card, balls, status, fxRef, onAnimationEnd }: Props) {
   const inn = card ? balls.filter((b) => b.cycle === card.cycle && b.innings === card.innings) : [];
   const score = card ? `${card.runs}/${card.wickets}` : '';
   const prev = useRef<string | null>(null);
@@ -20,16 +23,24 @@ export function Scoreboard({ card, balls, status, fxRef, onAnimationEnd }: Props
     <section ref={fxRef} onAnimationEnd={onAnimationEnd} className="scoreboard" aria-label="Scoreboard">
       <div className="hero-in">
         <div className="teams">
-          <span>{card ? `Innings ${card.innings}` : 'Waiting for the first ball'}</span>
-          <span className={`live-tag${status === 'live' ? '' : ' ended'}`}>
-            {status === 'live' && <span className="live-dot" />}{STATUS[status]}
-          </span>
+          <span>{final ? final.title : card ? `Innings ${card.innings}` : 'Waiting for the first ball'}</span>
+          {final ? <span className="live-tag ended">Full time</span> : (
+            <span className={`live-tag${status === 'live' ? '' : ' ended'}`}>
+              {status === 'live' && <span className="live-dot" />}{STATUS[status]}
+            </span>
+          )}
         </div>
         {/* polite: the score changes every few seconds and must not interrupt */}
         <p className="scoreboard-main num" aria-live="polite" aria-atomic="true">
           {card ? <span key={score} className={changed ? 'score-tick' : undefined}>{score}</span> : '0/0'}
         </p>
-        {card && (
+        {final?.result && <p className="result">{final.result}</p>}
+        {final && (
+          <div className="scoreboard-meta">
+            {final.totals.map((t) => <span key={t.innings}>Inn {t.innings} <b className="num">{t.runs}/{t.wickets}</b> ({t.overs})</span>)}
+          </div>
+        )}
+        {card && !final && (
           <>
             <div className="scoreboard-meta"><span>Overs <b>{card.overs}</b></span><span>RR <b>{card.runRate.toFixed(2)}</b></span></div>
             <p className="batters num">

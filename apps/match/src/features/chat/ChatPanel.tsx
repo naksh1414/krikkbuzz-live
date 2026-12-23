@@ -14,7 +14,7 @@ function explain(e: unknown): Fail {
 
 const time = (at: string) => new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-export function ChatPanel({ id, live, active = true }: { id: string; live: ChatMsg[]; active?: boolean }) {
+export function ChatPanel({ id, live, active = true, closed = false }: { id: string; live: ChatMsg[]; active?: boolean; closed?: boolean }) {
   const user = useUser();
   const history = useAsync(() => getChat(id), [id]);
   const [text, setText] = useState('');
@@ -42,7 +42,7 @@ export function ChatPanel({ id, live, active = true }: { id: string; live: ChatM
     <section className="card tight stack" aria-label="Chat">
       <h2>Fan chat</h2>
       {msgs.length === 0 ? (
-        <Empty icon="chat" title="No messages yet">Be the first to say something.</Empty>
+        <Empty icon="chat" title="No messages yet">{closed ? 'Nobody chatted during this match.' : 'Be the first to say something.'}</Empty>
       ) : (
         <ul
           ref={log} className="chat-log scroll" tabIndex={0} aria-label="Chat messages"
@@ -57,7 +57,9 @@ export function ChatPanel({ id, live, active = true }: { id: string; live: ChatM
         </ul>
       )}
       {error && <p role="alert" className="alert error">{error.text} {error.login && <a href="/login">Log in again</a>}</p>}
-      {user ? (
+      {closed ? (
+        <p className="muted">Chat closed - this match has ended</p>
+      ) : user ? (
         <form onSubmit={submit} className="composer stack-sm">
           <div className="row-input">
             <label htmlFor="chat-text" className="sr-only">Message</label>

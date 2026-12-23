@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { ApiError, ask, useUser } from '@krik/shared';
 
+const ENDED = ['Who won?', 'Who was the top scorer?', 'Who was the best bowler?', 'How many sixes were hit?'];
 const CHIPS = ['Who is the top scorer?', 'How many wickets have fallen?', 'What is the current run rate?', 'Who has the most wickets?', 'How many sixes so far?'];
 
 function explain(e: unknown): string {
@@ -10,7 +11,7 @@ function explain(e: unknown): string {
   return e instanceof Error ? e.message : 'Could not get an answer';
 }
 
-export function AskPanel({ id }: { id: string }) {
+export function AskPanel({ id, ended = false }: { id: string; ended?: boolean }) {
   const user = useUser();
   const [q, setQ] = useState('');
   const [answer, setAnswer] = useState<string | null>(null);
@@ -40,12 +41,12 @@ export function AskPanel({ id }: { id: string }) {
     <section className="card tight stack" aria-label="Ask the match">
       <h2>Ask the match</h2>
       <div className="chips" role="group" aria-label="Suggested questions">
-        {CHIPS.map((c) => <button key={c} type="button" className="chip" disabled={off} onClick={() => void run(c)}>{c}</button>)}
+        {(ended ? ENDED : CHIPS).map((c) => <button key={c} type="button" className="chip" disabled={off} onClick={() => void run(c)}>{c}</button>)}
       </div>
       {user === null && <p className="muted"><a href="/login">Log in</a> to ask.</p>}
       <form onSubmit={(e: FormEvent) => { e.preventDefault(); void run(q); }} className="row-input">
         <label htmlFor="ask-q" className="sr-only">Question</label>
-        <input id="ask-q" value={q} onChange={(e) => setQ(e.target.value)} maxLength={300} disabled={!user} placeholder="Who is the top scorer?" />
+        <input id="ask-q" value={q} onChange={(e) => setQ(e.target.value)} maxLength={300} disabled={!user} placeholder={ended ? 'Who won?' : 'Who is the top scorer?'} />
         <button className="btn" type="submit" disabled={off || !q.trim()}>{busy ? 'Asking' : 'Ask'}</button>
       </form>
       {'speechSynthesis' in globalThis && (

@@ -54,3 +54,5 @@
 .row-between:empty { display: none; }
 .hint { font-size: var(--fs-sm); color: var(--c-text-muted); }
 .main-pad { padding-top: var(--sp-4); }
+.result { margin: 0 0 var(--sp-1); color: #fff; font-size: 1rem; font-weight: var(--fw-bold); }
+.ctl { width: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); }

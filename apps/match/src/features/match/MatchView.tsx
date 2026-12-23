@@ -1,17 +1,19 @@
 'use client';
 import { useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react';
-import { currentScorecard } from '@krik/shared';
+import { currentScorecard, getMatches, useAsync, type MatchSummary } from '@krik/shared';
 import { AskPanel } from '../ask/AskPanel';
 import { WormChart } from '../chart/WormChart';
 import { ChatPanel } from '../chat/ChatPanel';
 import { BallFeed } from '../feed/BallFeed';
-import { Scoreboard } from '../scoreboard/Scoreboard';
+import { Scoreboard, type Final } from '../scoreboard/Scoreboard';
 import { WicketAlert } from './WicketAlert';
 import { useBallEffects } from './useBallEffects';
 import { useMatchFeed } from './useMatchFeed';
 
 const TABS = [['feed', 'Feed'], ['chat', 'Chat'], ['ask', 'Ask'], ['chart', 'Chart']] as const;
 type Tab = (typeof TABS)[number][0];
+
+type Summary = MatchSummary & { result?: string | null; innings?: Final['totals'] };
 
 const WIDE = '(min-width: 64rem)';
 const useWide = () => useSyncExternalStore(
@@ -22,20 +24,33 @@ const useWide = () => useSyncExternalStore(
 
 export function MatchView({ id }: { id: string }) {
   const feed = useMatchFeed(id);
-  const ready = !feed.loading && !feed.error;
+  const matches = useAsync(() => getMatches(), []);
+  const sum = matches.data?.find((m) => m.id === id) as Summary | undefined;
+  const ended = sum?.status === 'completed';
+  const ready = !feed.loading && !feed.error && !matches.loading && !ended;
   const fx = useBallEffects(feed.balls, ready);
+  const [innPick, setInn] = useState<1 | 2>(2);
   const wide = useWide();
   const [picked, setPicked] = useState<Tab>('feed');
   const list = useRef<HTMLDivElement>(null);
   const tab = wide && picked === 'feed' ? 'chat' : picked; // desktop shows the feed beside the tabs
   const visible = TABS.filter(([k]) => !(wide && k === 'feed'));
 
-  if (feed.loading) {
+  if (feed.loading || matches.loading) {
     return (
       <main className="page stack" aria-busy="true" aria-label="Loading match">
         <span className="skeleton" style={{ height: '9rem', borderRadius: 'var(--r-lg)' }} />
         <span className="skeleton" style={{ height: '2.75rem' }} />
         {[0, 1, 2].map((i) => <span key={i} className="skeleton" style={{ height: '4rem' }} />)}
+      </main>
+    );
+  }
+  if (matches.data && !sum) {
+    return (
+      <main className="page">
+        <section className="card" aria-label="Match not found">
+          <div className="empty"><strong>Match not found</strong><span>There is no match with this link.</span><a className="btn sm" href="/">Back to matches</a></div>
+        </section>
       </main>
     );
   }
@@ -50,7 +65,9 @@ export function MatchView({ id }: { id: string }) {
     );
   }
 
-  const card = currentScorecard(feed.balls);
+  const shown = ended ? feed.balls.filter((b) => b.innings === innPick) : feed.balls;
+  const card = currentScorecard(shown);
+  const final: Final | undefined = ended && sum ? { title: sum.title, result: sum.result ?? null, totals: sum.innings ?? [] } : undefined;
   function keys(e: KeyboardEvent) {
     const i = visible.findIndex(([k]) => k === tab);
     const n = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? visible.length - 1 : null;
@@ -64,11 +81,22 @@ export function MatchView({ id }: { id: string }) {
   return (
     <>
       <div className="hero">
-        {feed.status === 'reconnecting' && <p role="status" className="banner">Reconnecting, showing the last known score.</p>}
-        <Scoreboard card={card} balls={feed.balls} status={feed.status} fxRef={fx.ref} onAnimationEnd={fx.onAnimationEnd} />
+        {!ended && feed.status === 'reconnecting' && <p role="status" className="banner">Reconnecting, showing the last known score.</p>}
+        <Scoreboard final={final} card={card} balls={shown} status={feed.status} fxRef={fx.ref} onAnimationEnd={fx.onAnimationEnd} />
       </div>
       <main className="page stack main-pad">
-        <div className="row-between"><WicketAlert event={fx.event} /></div>
+        <div className="row-between">
+          {ended ? (
+            <div className="ctl">
+              <a className="btn ghost sm" href="/">Back to matches</a>
+              <div className="row" role="group" aria-label="Innings">
+                {([1, 2] as const).map((n) => (
+                  <button key={n} type="button" className={`btn sm${innPick === n ? '' : ' secondary'}`} aria-pressed={innPick === n} onClick={() => setInn(n)}>Innings {n}</button>
+                ))}
+              </div>
+            </div>
+          ) : <WicketAlert event={fx.event} />}
+        </div>
         <div className="cols">
           <div ref={list} className="tabs fill" role="tablist" aria-label="Match sections" onKeyDown={keys}>
             {TABS.map(([k, label]) => (
@@ -77,12 +105,12 @@ export function MatchView({ id }: { id: string }) {
             ))}
           </div>
           <div id="panel-feed" role="tabpanel" aria-labelledby="tab-feed" className="feed-panel scroll" hidden={!wide && tab !== 'feed'}>
-            <BallFeed balls={feed.balls} commentary={feed.commentary} />
+            <BallFeed balls={shown} commentary={feed.commentary} all={ended} />
           </div>
           <div className="side">
-            <div id="panel-chat" role="tabpanel" aria-labelledby="tab-chat" hidden={tab !== 'chat'}><ChatPanel id={id} live={feed.chat} active={tab === 'chat'} /></div>
-            <div id="panel-ask" role="tabpanel" aria-labelledby="tab-ask" hidden={tab !== 'ask'}><AskPanel id={id} /></div>
-            <div id="panel-chart" role="tabpanel" aria-labelledby="tab-chart" hidden={tab !== 'chart'}><WormChart balls={feed.balls} card={card} /></div>
+            <div id="panel-chat" role="tabpanel" aria-labelledby="tab-chat" hidden={tab !== 'chat'}><ChatPanel id={id} live={feed.chat} active={tab === 'chat'} closed={ended} /></div>
+            <div id="panel-ask" role="tabpanel" aria-labelledby="tab-ask" hidden={tab !== 'ask'}><AskPanel id={id} ended={ended} /></div>
+            <div id="panel-chart" role="tabpanel" aria-labelledby="tab-chart" hidden={tab !== 'chart'}><WormChart balls={shown} card={card} /></div>
           </div>
         </div>
       </main>

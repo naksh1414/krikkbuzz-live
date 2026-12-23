@@ -7,7 +7,7 @@ type Over = { key: string; over: number; runs: number; wickets: number; balls: B
 
 const done = (e: AnimationEvent<HTMLElement>) => e.currentTarget.classList.remove('ball-in');
 
-export function BallFeed({ balls, commentary }: { balls: Ball[]; commentary: Record<number, string> }) {
+export function BallFeed({ balls, commentary, all = false }: { balls: Ball[]; commentary: Record<number, string>; all?: boolean }) {
   const first = useRef(balls.at(-1)?.seq ?? 0); // balls present at mount are not "new"
   if (!balls.length) return <Empty icon="ball" title="No balls yet">Ball by ball updates appear here as they happen.</Empty>;
   const overs = new Map<string, Over>();
@@ -17,7 +17,7 @@ export function BallFeed({ balls, commentary }: { balls: Ball[]; commentary: Rec
     o.runs += b.runsBat + b.extras; o.wickets += b.wicket ? 1 : 0; o.balls.push(b);
     overs.set(key, o);
   }
-  const recent = [...overs.values()].slice(-8).reverse();
+  const recent = [...overs.values()].slice(all ? 0 : -8).reverse();
   return (
     <ol className="feed" aria-label="Ball by ball">
       {recent.map((o) => (
