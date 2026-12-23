@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import bcrypt from 'bcryptjs';
 import { config } from '../config.js';
 import { pool } from './pool.js';
+import { playMatch } from '../sim/history.js';
 
 const schema = readFileSync(new URL('./schema.sql', import.meta.url), 'utf8');
 
@@ -17,11 +18,49 @@ const SAMPLE_NEWS: [string, string, number][] = [
   ['Young batter earns player-of-the-match honours', 'A composed half-century under pressure anchored the innings and set up a comfortable finish.', 46],
 ];
 
+// id, title, team1 (bats first), team2, days ago
+const PAST: [string, string, string, string, number][] = [
+  ['ind-aus-1', 'India vs Australia, 3rd T20I', 'India', 'Australia', 3],
+  ['eng-sa-2', 'England vs South Africa, 1st T20I', 'England', 'South Africa', 7],
+  ['pak-nz-3', 'Pakistan vs New Zealand, 2nd T20I', 'Pakistan', 'New Zealand', 11],
+  ['ind-sl-4', 'India vs Sri Lanka, 5th T20I', 'India', 'Sri Lanka', 15],
+  ['aus-eng-5', 'Australia vs England, 4th T20I', 'Australia', 'England', 20],
+];
+
+async function seedPast(): Promise<void> {
+  const c = await pool.connect();
+  try {
+    await c.query('BEGIN');
+    for (const [i, [id, title, t1, t2, days]] of PAST.entries()) {
+      const m = await c.query(
+        "INSERT INTO matches (id, title, status, result, started_at) VALUES ($1,$2,'completed',$3, now() - make_interval(days => $4)) ON CONFLICT DO NOTHING",
+        [id, title, null, days],
+      );
+      if (!m.rowCount) continue;
+      const { balls, result } = playMatch(i + 1, t1, t2);
+      await c.query('UPDATE matches SET result=$2 WHERE id=$1', [id, result]);
+      const v = balls.map((b, n) => [id, n + 1, b.cycle, b.innings, b.over, b.ballInOver, b.legal, b.runsBat, b.extras, b.extraType, b.wicket, b.batter, b.bowler]);
+      await c.query(
+        `INSERT INTO balls (match_id, seq, cycle, innings, over, ball_in_over, legal, runs_bat, extras, extra_type, wicket, batter, bowler)
+         SELECT * FROM unnest($1::text[],$2::int[],$3::int[],$4::int[],$5::int[],$6::int[],$7::bool[],$8::int[],$9::int[],$10::text[],$11::bool[],$12::text[],$13::text[])`,
+        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((k) => v.map((r) => r[k])),
+      );
+    }
+    await c.query('COMMIT');
+  } catch (e) {
+    await c.query('ROLLBACK').catch(() => {});
+    throw e;
+  } finally {
+    c.release();
+  }
+}
+
 export async function migrate(): Promise<void> {
   await pool.query(schema);
   await pool.query(
     "INSERT INTO matches (id, title, status) VALUES ('demo', 'Demo T20', 'live') ON CONFLICT DO NOTHING",
   );
+  await seedPast();
   if (!(await pool.query('SELECT 1 FROM news_items LIMIT 1')).rowCount) {
     for (const [title, summary, hoursAgo] of SAMPLE_NEWS) {
       await pool.query(

@@ -3,9 +3,9 @@ import { z } from 'zod';
 import { pool } from '../db/pool.js';
 import { requireAuth, requireRole } from '../auth/middleware.js';
 import type { Container } from '../container.js';
-import { notFound } from '../errors.js';
+import { HttpError, notFound } from '../errors.js';
 import { ballsSince } from './ballStore.js';
-import { matchExists } from './repository.js';
+import { matchEnded, matchExists } from './repository.js';
 import { parseSince } from './since.js';
 import { scorecard } from './scorecard.js';
 
@@ -15,12 +15,17 @@ export function matchRoutes(c: Pick<Container, 'simulator'>): Router {
   const router = Router();
 
   router.get('/', async (_q, r) => {
-    const { rows } = await pool.query('SELECT id, title, status FROM matches ORDER BY id');
+    const { rows } = await pool.query(
+      `SELECT id, title, status, result, started_at AS "startedAt" FROM matches
+       ORDER BY (status='live') DESC, started_at DESC NULLS LAST, id`);
     // shortcut: score = latest innings of latest cycle, computed per request; cache if match list grows
     const matches = await Promise.all(rows.map(async (m) => {
       const all = await ballsSince(m.id, 0);
-      const last = all[all.length - 1];
-      return { ...m, score: scorecard(last ? all.filter((b) => b.cycle === last.cycle && b.innings === last.innings) : []) };
+      const cycle = all.length ? all[all.length - 1]!.cycle : 0;
+      const per = [1, 2].map((n) => ({ innings: n, ...scorecard(all.filter((b) => b.cycle === cycle && b.innings === n)) }));
+      const played = per.filter((i) => i.legalBalls > 0);
+      const { innings, ...score } = played[played.length - 1] ?? per[0]!;
+      return { ...m, score, innings: played.map((i) => ({ innings: i.innings, runs: i.runs, wickets: i.wickets, overs: i.overs })) };
     }));
     r.json({ matches });
   });
@@ -35,6 +40,7 @@ export function matchRoutes(c: Pick<Container, 'simulator'>): Router {
     const id = String(q.params.id);
     const { balls } = simBody.parse(q.body ?? {});
     if (!(await matchExists(id))) throw notFound();
+    if (await matchEnded(id)) throw new HttpError(423, { error: 'match has ended' });
     r.json(await c.simulator(id).run(balls));
   });
 

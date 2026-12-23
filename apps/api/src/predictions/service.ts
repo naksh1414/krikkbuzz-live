@@ -3,9 +3,11 @@ import type { Ball } from '../matches/types.js';
 import type { Broadcaster } from '../ports.js';
 import { HttpError } from '../errors.js';
 import { bucketOf, points, type Bucket } from './scoring.js';
+import { matchEnded } from '../matches/repository.js';
 import * as repo from './repository.js';
 
 export async function predict(userId: number, matchId: string, innings: number, over: number, bucket: Bucket) {
+  if (await matchEnded(matchId)) throw new HttpError(423, { error: 'match has ended' });
   const { result, prediction } = await repo.insertPrediction(userId, matchId, innings, over, bucket);
   if (result === 'no_match') throw new HttpError(404, { error: 'not found' });
   if (result === 'duplicate') throw new HttpError(409, { error: 'already predicted' });

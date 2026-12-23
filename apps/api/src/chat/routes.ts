@@ -1,9 +1,9 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuth } from '../auth/middleware.js';
-import { notFound } from '../errors.js';
+import { HttpError, notFound } from '../errors.js';
 import { text } from '../http.js';
-import { matchExists } from '../matches/repository.js';
+import { matchEnded, matchExists } from '../matches/repository.js';
 import type { ChatService } from './service.js';
 
 const body = z.object({ text: text(1, 300) });
@@ -15,6 +15,7 @@ export function chatRoutes(chat: ChatService): Router {
     const { text } = body.parse(q.body);
     const id = String(q.params.id);
     if (!(await matchExists(id))) throw notFound();
+    if (await matchEnded(id)) throw new HttpError(423, { error: 'match has ended' });
     r.status(201).json({ message: await chat.post(q.user!, id, text) });
   });
 
