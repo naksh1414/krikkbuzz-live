@@ -32,6 +32,12 @@ const useWide = () => useSyncExternalStore(
   () => false,
 );
 
+const useOnline = () => useSyncExternalStore(
+  (cb) => { addEventListener('online', cb); addEventListener('offline', cb); return () => { removeEventListener('online', cb); removeEventListener('offline', cb); }; },
+  () => navigator.onLine,
+  () => true,
+);
+
 const Skeleton = () => (
   <main className="page stack" aria-busy="true" aria-label="Loading match">
     <span className="skeleton" style={{ height: '12rem', borderRadius: 'var(--r-lg)' }} />
@@ -82,6 +88,7 @@ function Body({ id, detail, feed }: { id: string; detail: MatchDetail | null; fe
   const { balls, status } = feed;
   const fx = useBallEffects(balls, true);
   const wide = useWide();
+  const online = useOnline();
   const [picked, setPicked] = useState<Tab>('feed');
   const [compact, setCompact] = useState(false);
   const list = useRef<HTMLDivElement>(null);
@@ -130,7 +137,7 @@ function Body({ id, detail, feed }: { id: string; detail: MatchDetail | null; fe
       <div className="col-main">
         <a className="btn ghost sm back-link" href="/">&larr; Back to matches</a>
         <div className="hero" data-compact={compact || undefined}>
-          {status === 'reconnecting' && <p role="status" className="banner">Reconnecting, showing the last known score.</p>}
+          {!online ? <p role="status" className="banner">Offline, showing the last saved score.</p> : status === 'reconnecting' && <p role="status" className="banner">Reconnecting, showing the last known score.</p>}
           <Scoreboard team={card ? detail?.teams[battingSide(detail, card.innings)] : undefined} card={card} status={status} chase={d?.chase ?? null}
             slots={slots} brk={onBreak} alert={alert} event={fx.event} fxRef={fx.ref} onAnimationEnd={fx.onAnimationEnd} />
         </div>

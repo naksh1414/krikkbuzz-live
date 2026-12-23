@@ -1,7 +1,7 @@
 // Cache app shell and last scorecard JSON.
 const SHELL = 'krik-shell-v1';
 const DATA = 'krik-data-v1';
-const BALLS = /^\/api\/matches\/[^/]+\/balls$/;
+const DATA_API = /^\/api\/matches(\/[^/]+(\/(balls|scorecard|over-summaries))?)?$/;
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(SHELL).then((c) => c.addAll(['/match/demo', '/match/manifest.webmanifest', '/match/icon.svg']).catch(() => {})));
@@ -15,13 +15,16 @@ self.addEventListener('activate', (e) => {
   );
 });
 
-// Stale-while-revalidate for balls (keyed without the since query so the last scorecard is always found).
-async function staleWhileRevalidate(req, key) {
+// Network-first, last good response as fallback (keyed without the query so ?since= still finds it).
+async function networkFirst(req, key) {
   const cache = await caches.open(DATA);
-  const cached = await cache.match(key);
-  const fresh = fetch(req).then((res) => { if (res.ok) cache.put(key, res.clone()); return res; });
-  if (cached) { fresh.catch(() => {}); return cached; }
-  return fresh;
+  try {
+    const res = await fetch(req);
+    if (res.ok) cache.put(key, res.clone());
+    return res;
+  } catch {
+    return (await cache.match(key)) ?? Response.error();
+  }
 }
 
 async function shell(req) {
@@ -40,8 +43,8 @@ self.addEventListener('fetch', (e) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== location.origin) return;
-  if (BALLS.test(url.pathname)) {
-    e.respondWith(staleWhileRevalidate(request, url.origin + url.pathname));
+  if (DATA_API.test(url.pathname)) {
+    e.respondWith(networkFirst(request, url.origin + url.pathname));
   } else if (url.pathname.startsWith('/match/') && !url.pathname.startsWith('/match/sw.js')) {
     e.respondWith(shell(request));
   }
