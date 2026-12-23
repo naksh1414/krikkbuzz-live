@@ -63,3 +63,19 @@ CREATE TABLE IF NOT EXISTS news_items (
 );
 ALTER TABLE matches ADD COLUMN IF NOT EXISTS result TEXT;
 ALTER TABLE matches ADD COLUMN IF NOT EXISTS started_at TIMESTAMPTZ;
+ALTER TABLE matches ADD COLUMN IF NOT EXISTS team_a TEXT;
+ALTER TABLE matches ADD COLUMN IF NOT EXISTS team_b TEXT;
+ALTER TABLE matches ADD COLUMN IF NOT EXISTS team_a_code TEXT;
+ALTER TABLE matches ADD COLUMN IF NOT EXISTS team_b_code TEXT;
+-- first cycle played with squad names; earlier cycles keep the names already stored on their balls
+ALTER TABLE matches ADD COLUMN IF NOT EXISTS squad_from_cycle INTEGER;
+CREATE TABLE IF NOT EXISTS squad_players (
+  match_id TEXT NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
+  team CHAR(1) NOT NULL CHECK (team IN ('a','b')),
+  batting_order INTEGER NOT NULL,
+  name TEXT NOT NULL,
+  role TEXT NOT NULL CHECK (role IN ('batter','bowler','all-rounder','wicketkeeper')),
+  is_captain BOOLEAN NOT NULL DEFAULT false,
+  PRIMARY KEY (match_id, team, batting_order)
+);
+CREATE TABLE IF NOT EXISTS app_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);

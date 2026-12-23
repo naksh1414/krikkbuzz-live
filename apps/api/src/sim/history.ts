@@ -1,4 +1,5 @@
 import { createSeededRng } from './rng.js';
+import { teamsOf } from './squads.js';
 import { advance, initialState, nextDelivery, type BallDraft } from './outcomes.js';
 import { scorecard } from '../matches/scorecard.js';
 import type { Ball } from '../matches/types.js';
@@ -7,10 +8,11 @@ import type { Ball } from '../matches/types.js';
 export function playMatch(seed: number, team1: string, team2: string): { balls: BallDraft[]; result: string } {
   const rng = createSeededRng(seed);
   const balls: BallDraft[] = [];
+  const teams = teamsOf(team1, team2);
   let target = Infinity;
   let runs = 0;
   for (const innings of [1, 2] as const) {
-    let s = initialState(0, innings);
+    let s = initialState(0, innings, () => teams);
     runs = 0;
     while (s.innings === innings && s.cycle === 0) {
       const d = nextDelivery(s, rng);

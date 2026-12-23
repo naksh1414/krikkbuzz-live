@@ -1,6 +1,8 @@
 import type { Rng } from '../ports.js';
 import { appendBall, latestState } from '../matches/ballStore.js';
-import { advance, nextDelivery, resumeState } from './outcomes.js';
+import { getMatch } from '../matches/repository.js';
+import { advance, nextDelivery, resumeState, type TeamsOf } from './outcomes.js';
+import { LEGACY, teamsOf } from './squads.js';
 
 export interface Simulator { run(n: number): Promise<{ inserted: number; lastSeq: number }> }
 
@@ -12,7 +14,9 @@ export function createSimulator(
   let queue: Promise<unknown> = Promise.resolve(); // one batch at a time per match
   const work = async (n: number) => {
     const cur = await latestState(matchId); // re-read every batch: DB is the source of truth
-    let s = resumeState(cur?.last ?? null, cur?.wickets ?? 0);
+    const m = await getMatch(matchId);
+    const squads: TeamsOf = m?.teamA && m.teamB ? ((a, b, from) => (c) => (c < from ? LEGACY : teamsOf(a, b)))(m.teamA, m.teamB, m.squadFromCycle) : () => LEGACY;
+    let s = resumeState(cur?.last ?? null, cur?.wickets ?? 0, squads);
     let lastSeq = cur?.last.seq ?? 0;
     for (let i = 0; i < n; i++) {
       const d = nextDelivery(s, rng);

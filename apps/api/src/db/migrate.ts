@@ -4,6 +4,7 @@ import { config } from '../config.js';
 import { pool } from './pool.js';
 import { playMatch } from '../sim/history.js';
 import { inferNonStrikers } from '../sim/outcomes.js';
+import { LEGACY, squad, teamCode } from '../sim/squads.js';
 
 const schema = readFileSync(new URL('./schema.sql', import.meta.url), 'utf8');
 
@@ -28,16 +29,36 @@ const PAST: [string, string, string, string, number][] = [
   ['aus-eng-5', 'Australia vs England, 4th T20I', 'Australia', 'England', 20],
 ];
 
+// bump when the sample matches must be rebuilt (new squads, new results); only the PAST ids are touched
+const SEED_VERSION = '2';
+
+async function seedSquads(c: { query: typeof pool.query }, id: string, a: string, b: string): Promise<void> {
+  const rows = [['a', a], ['b', b]].flatMap(([t, n]) => squad(n!).map((p) => [t, p.order, p.name, p.role, p.captain] as const));
+  await c.query(
+    `INSERT INTO squad_players (match_id, team, batting_order, name, role, is_captain)
+     SELECT $1, * FROM unnest($2::char[],$3::int[],$4::text[],$5::text[],$6::bool[]) ON CONFLICT DO NOTHING`,
+    [id, ...[0, 1, 2, 3, 4].map((k) => rows.map((r) => r[k]))]);
+}
+
 async function seedPast(): Promise<void> {
   const c = await pool.connect();
   try {
     await c.query('BEGIN');
+    const seen = await c.query("SELECT value FROM app_meta WHERE key='seed_version'");
+    if (seen.rows[0]?.value !== SEED_VERSION) {
+      const ids = PAST.map((p) => p[0]);
+      for (const t of ['predictions', 'chat_messages', 'summaries', 'balls', 'squad_players']) await c.query(`DELETE FROM ${t} WHERE match_id = ANY($1)`, [ids]);
+      await c.query('DELETE FROM matches WHERE id = ANY($1)', [ids]);
+      await c.query("INSERT INTO app_meta VALUES ('seed_version',$1) ON CONFLICT (key) DO UPDATE SET value=$1", [SEED_VERSION]);
+    }
     for (const [i, [id, title, t1, t2, days]] of PAST.entries()) {
       const m = await c.query(
-        "INSERT INTO matches (id, title, status, result, started_at) VALUES ($1,$2,'completed',$3, now() - make_interval(days => $4)) ON CONFLICT DO NOTHING",
-        [id, title, null, days],
+        `INSERT INTO matches (id, title, status, result, started_at, team_a, team_b, team_a_code, team_b_code, squad_from_cycle)
+         VALUES ($1,$2,'completed',$3, now() - make_interval(days => $4), $5,$6,$7,$8, 0) ON CONFLICT DO NOTHING`,
+        [id, title, null, days, t1, t2, teamCode(t1), teamCode(t2)],
       );
       if (!m.rowCount) continue;
+      await seedSquads(c, id, t1, t2);
       const { balls, result } = playMatch(i + 1, t1, t2);
       await c.query('UPDATE matches SET result=$2 WHERE id=$1', [id, result]);
       const v = balls.map((b, n) => [id, n + 1, b.cycle, b.innings, b.over, b.ballInOver, b.legal, b.runsBat, b.extras, b.extraType, b.wicket, b.batter, b.bowler, b.nonStriker]);
@@ -62,7 +83,9 @@ async function backfillNonStrikers(): Promise<void> {
   for (const t of todo.rows) {
     const { rows } = await pool.query(
       'SELECT seq, batter, wicket FROM balls WHERE match_id=$1 AND cycle=$2 AND innings=$3 ORDER BY seq', [t.match_id, t.cycle, t.innings]);
-    const non = inferNonStrikers(t.innings, rows.map((r) => r.batter), rows.map((r) => r.wicket));
+    const squadOrder = (await pool.query("SELECT name FROM squad_players WHERE match_id=$1 AND team=$2 ORDER BY batting_order", [t.match_id, t.innings === 1 ? 'a' : 'b'])).rows.map((r) => r.name);
+    const legacy = (t.innings === 1 ? LEGACY.a : LEGACY.b).batters; // rows stored before squads use the old shared lineup
+    const non = inferNonStrikers(squadOrder.includes(rows[0]?.batter) ? squadOrder : legacy, rows.map((r) => r.batter), rows.map((r) => r.wicket));
     const hit = rows.map((r, i) => [r.seq, non[i]] as const).filter(([, n]) => n);
     if (!hit.length) continue;
     await pool.query(
@@ -76,6 +99,10 @@ export async function migrate(): Promise<void> {
   await pool.query(
     "INSERT INTO matches (id, title, status) VALUES ('demo', 'Demo T20', 'live') ON CONFLICT DO NOTHING",
   );
+  // demo keeps its stored balls: squads start the cycle after the last one played
+  await pool.query(
+    "UPDATE matches SET team_a='India', team_b='Australia', team_a_code='IND', team_b_code='AUS', squad_from_cycle=(SELECT COALESCE(MAX(cycle)+1,0) FROM balls WHERE match_id='demo') WHERE id='demo' AND squad_from_cycle IS NULL");
+  await seedSquads(pool, 'demo', 'India', 'Australia');
   await seedPast();
   await backfillNonStrikers();
   if (!(await pool.query('SELECT 1 FROM news_items LIMIT 1')).rowCount) {
