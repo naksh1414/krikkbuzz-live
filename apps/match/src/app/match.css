@@ -150,7 +150,7 @@
   .chat-log { max-height: calc(100dvh - 24rem); }
 }
 @media (min-width: 80rem) {
-  .col-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .col-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); }
   .feedcard { grid-column: 1 / -1; }
   .crease-slot:empty { display: block; }
   .crease-slot > .crease-card { height: 100%; align-content: center; }
@@ -237,3 +237,5 @@ details.sc-line summary { cursor: pointer; min-height: var(--tap); display: flex
 @media (min-width: 64rem) { .sc-grid .tbl-scroll { overflow-x: visible; } }
 .stats > .card, .others > .card, .sc-grid > .card, .sc-grid > .stack { margin: 0; }
 .page.wide > .btn { justify-self: start; }
+
+.back-link { align-self: flex-start; justify-self: start; grid-column: 1 / -1; margin-bottom: var(--sp-2); }

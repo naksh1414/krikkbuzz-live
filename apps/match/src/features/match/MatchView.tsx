@@ -128,6 +128,7 @@ function Body({ id, detail, feed }: { id: string; detail: MatchDetail | null; fe
   return (
     <main className="live">
       <div className="col-main">
+        <a className="btn ghost sm back-link" href="/">&larr; Back to matches</a>
         <div className="hero" data-compact={compact || undefined}>
           {status === 'reconnecting' && <p role="status" className="banner">Reconnecting, showing the last known score.</p>}
           <Scoreboard team={card ? detail?.teams[battingSide(detail, card.innings)] : undefined} card={card} status={status} chase={d?.chase ?? null}
