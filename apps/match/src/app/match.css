@@ -31,6 +31,7 @@
   .feed-panel { grid-area: feed; max-height: calc(100dvh - 15rem); }
   .side { grid-area: side; }
 }
+.cols.solo { grid-template-areas: "tabs" "side"; grid-template-rows: auto; }
 .over-group + .over-group { margin-top: var(--sp-4); }
 .over-sep { display: flex; justify-content: space-between; margin: 0 0 var(--sp-2); padding: 0 var(--sp-1); font-size: var(--fs-xs); font-weight: var(--fw-bold);
   letter-spacing: 0.04em; text-transform: uppercase; color: var(--c-text-muted); }

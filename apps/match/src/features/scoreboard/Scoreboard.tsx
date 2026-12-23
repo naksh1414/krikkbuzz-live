@@ -22,7 +22,8 @@ export function Scoreboard({ final, name, card, balls, status, event, fxRef, onA
   const inn = card ? balls.filter((b) => b.cycle === card.cycle && b.innings === card.innings) : [];
   const cur = final ? null : currentBowler(inn);
   const best = final ? bestBowler(inn) : null;
-  const score = card ? `${card.runs}/${card.wickets}` : '';
+  const t = final?.totals.at(-1);
+  const score = card ? `${card.runs}/${card.wickets}` : t ? `${t.runs}/${t.wickets}` : '';
   const prev = useRef<string | null>(null);
   const changed = prev.current !== null && prev.current !== score;
   useEffect(() => { prev.current = score; });
@@ -41,7 +42,7 @@ export function Scoreboard({ final, name, card, balls, status, event, fxRef, onA
         </div>
         {/* polite: the score changes every few seconds and must not interrupt */}
         <p className="scoreboard-main num" aria-live="polite" aria-atomic="true">
-          {card ? <span key={score} className={changed ? 'score-tick' : undefined}>{score}</span> : '0/0'}
+          {score ? <span key={score} className={changed ? 'score-tick' : undefined}>{score}</span> : '0/0'}
         </p>
         {final?.result && <p className="result">{final.result}</p>}
         {final && (
