@@ -10,14 +10,14 @@ export const metadata: Metadata = {
   manifest: '/match/manifest.webmanifest',
   appleWebApp: { capable: true, title: 'Krikbuzz', statusBarStyle: 'default' },
 };
-export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#0b6b3a' };
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#ffffff' };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body>
         <Nav />
-        <main className="page">{children}</main>
+        {children}
         <SwRegister />
       </body>
     </html>
