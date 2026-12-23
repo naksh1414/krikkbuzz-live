@@ -3,7 +3,7 @@ import type { Ball, Card, SocketStatus } from '@krik/shared';
 import type { FxEvent } from '../match/fx';
 import { Celebration } from './Celebration';
 import { ballKind, ballLabel, ballWords } from '../feed/ball';
-import { currentBatters } from './batters';
+import { atCrease } from './crease';
 import { bestBowler, currentBowler, type Figures } from './bowler';
 
 const fig = (f: Figures) => `${f.wickets}/${f.runs} (${f.overs})`;
@@ -57,9 +57,18 @@ export function Scoreboard({ final, card, balls, status, event, fxRef, onAnimati
         {card && !final && (
           <>
             <div className="scoreboard-meta"><span>Overs <b>{card.overs}</b></span><span>RR <b>{card.runRate.toFixed(2)}</b></span></div>
-            <p className="batters num">
-              {currentBatters(inn).map((b) => <span key={b.name}><b>{b.name}</b> {b.runs} ({b.balls})</span>)}
-            </p>
+            <div className="crease num">
+              {atCrease(inn).map((b, i) => {
+                const who = b.name ?? 'New batter';
+                return (
+                  <p key={b.name ?? `new${i}`} className={b.onStrike ? 'on-strike' : undefined}
+                    aria-label={`${who}${b.onStrike ? ', on strike' : ''}${b.name ? `, ${b.runs} runs off ${b.balls} balls, strike rate ${b.sr}` : ''}`}>
+                    <span className="strike-dot" aria-hidden="true">{b.onStrike ? '\u25CF' : ''}</span>
+                    <b>{who}</b>{b.name && <> <strong>{b.runs}</strong> ({b.balls}) <small>SR {b.sr}</small></>}
+                  </p>
+                );
+              })}
+            </div>
             {cur && (
               <p className="batters bowler num" aria-label={`Bowler ${cur.line.name}, ${cur.line.overs} overs, ${cur.line.maidens} maidens, ${cur.line.runs} runs, ${cur.line.wickets} wickets, economy ${cur.line.econ}`}>
                 <span><b>{cur.line.name}</b> {cur.line.overs}-{cur.line.maidens}-{cur.line.runs}-{cur.line.wickets}</span>

@@ -10,6 +10,12 @@
 .hero .scoreboard { position: relative; padding-block: var(--sp-3); }
 .hero-in { max-width: var(--content-max); margin: 0 auto; }
 .hero .scoreboard-main { margin: var(--sp-1) 0; font-size: clamp(2.5rem, 12vw, 4rem); }
+.crease { display: grid; gap: 2px; margin-top: var(--sp-1); font-size: var(--fs-sm); color: var(--blue-100); }
+.crease p { display: flex; align-items: baseline; gap: var(--sp-1); }
+.crease b, .crease strong { color: #fff; font-weight: var(--fw-semibold); }
+.crease .on-strike strong { font-weight: var(--fw-bold); }
+.crease small { font-size: var(--fs-xs); opacity: 0.85; }
+.strike-dot { width: 0.75rem; flex: none; color: #fde68a; font-size: 0.75rem; }
 .batters { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); margin-top: var(--sp-1); font-size: var(--fs-sm); color: var(--blue-100); }
 .batters b { color: #fff; font-weight: var(--fw-semibold); }
 .bowler { margin-top: 0; }
