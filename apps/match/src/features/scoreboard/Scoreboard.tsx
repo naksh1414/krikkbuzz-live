@@ -2,6 +2,9 @@ import { useEffect, useRef, type AnimationEventHandler, type Ref } from 'react';
 import type { Ball, Card, SocketStatus } from '@krik/shared';
 import { ballKind, ballLabel, ballWords } from '../feed/ball';
 import { currentBatters } from './batters';
+import { bestBowler, currentBowler, type Figures } from './bowler';
+
+const fig = (f: Figures) => `${f.wickets}/${f.runs} (${f.overs})`;
 
 const STATUS: Record<SocketStatus, string> = { connecting: 'Connecting', live: 'LIVE', reconnecting: 'Offline' };
 
@@ -15,6 +18,8 @@ type Props = {
 
 export function Scoreboard({ final, card, balls, status, fxRef, onAnimationEnd }: Props) {
   const inn = card ? balls.filter((b) => b.cycle === card.cycle && b.innings === card.innings) : [];
+  const cur = final ? null : currentBowler(inn);
+  const best = final ? bestBowler(inn) : null;
   const score = card ? `${card.runs}/${card.wickets}` : '';
   const prev = useRef<string | null>(null);
   const changed = prev.current !== null && prev.current !== score;
@@ -40,12 +45,24 @@ export function Scoreboard({ final, card, balls, status, fxRef, onAnimationEnd }
             {final.totals.map((t) => <span key={t.innings}>Inn {t.innings} <b className="num">{t.runs}/{t.wickets}</b> ({t.overs})</span>)}
           </div>
         )}
+        {final && best && (
+          <p className="batters bowler num" aria-label={`Best bowler ${best.name}, ${fig(best)}`}>
+            <span>Best bowler <b>{best.name}</b> {fig(best)}</span>
+          </p>
+        )}
         {card && !final && (
           <>
             <div className="scoreboard-meta"><span>Overs <b>{card.overs}</b></span><span>RR <b>{card.runRate.toFixed(2)}</b></span></div>
             <p className="batters num">
               {currentBatters(inn).map((b) => <span key={b.name}><b>{b.name}</b> {b.runs} ({b.balls})</span>)}
             </p>
+            {cur && (
+              <p className="batters bowler num" aria-label={`Bowler ${cur.line.name}, ${cur.line.overs} overs, ${cur.line.maidens} maidens, ${cur.line.runs} runs, ${cur.line.wickets} wickets, economy ${cur.line.econ}`}>
+                <span><b>{cur.line.name}</b> {cur.line.overs}-{cur.line.maidens}-{cur.line.runs}-{cur.line.wickets}</span>
+                <span>Econ {cur.line.econ}</span>
+                <span>This over {cur.thisOver.map((b) => ballLabel(b)).join(' ')}</span>
+              </p>
+            )}
             <div className="scoreboard-balls" aria-label="Last six balls">
               <span className="label">Last</span>
               {inn.slice(-6).map((b) => (

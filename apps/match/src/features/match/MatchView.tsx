@@ -2,6 +2,7 @@
 import { useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react';
 import { currentScorecard, getMatches, useAsync, type MatchSummary } from '@krik/shared';
 import { AskPanel } from '../ask/AskPanel';
+import { BowlingTable } from '../scoreboard/BowlingTable';
 import { WormChart } from '../chart/WormChart';
 import { ChatPanel } from '../chat/ChatPanel';
 import { BallFeed } from '../feed/BallFeed';
@@ -110,7 +111,7 @@ export function MatchView({ id }: { id: string }) {
           <div className="side">
             <div id="panel-chat" role="tabpanel" aria-labelledby="tab-chat" hidden={tab !== 'chat'}><ChatPanel id={id} live={feed.chat} active={tab === 'chat'} closed={ended} /></div>
             <div id="panel-ask" role="tabpanel" aria-labelledby="tab-ask" hidden={tab !== 'ask'}><AskPanel id={id} ended={ended} /></div>
-            <div id="panel-chart" role="tabpanel" aria-labelledby="tab-chart" hidden={tab !== 'chart'}><WormChart balls={shown} card={card} /></div>
+            <div id="panel-chart" role="tabpanel" aria-labelledby="tab-chart" hidden={tab !== 'chart'}><WormChart balls={shown} card={card} />{card && <BowlingTable inn={shown.filter((b) => b.cycle === card.cycle && b.innings === card.innings)} />}</div>
           </div>
         </div>
       </main>

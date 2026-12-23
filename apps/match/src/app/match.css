@@ -12,6 +12,8 @@
 .hero .scoreboard-main { margin: var(--sp-1) 0; font-size: clamp(2.5rem, 12vw, 4rem); }
 .batters { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); margin-top: var(--sp-1); font-size: var(--fs-sm); color: var(--blue-100); }
 .batters b { color: #fff; font-weight: var(--fw-semibold); }
+.bowler { margin-top: 0; }
+.card + .card, .chart-wrap + .card { margin-top: var(--sp-3); }
 
 .cols { grid-template-columns: minmax(0, 1fr); }
 .cols > *, .side > * { min-width: 0; }
@@ -56,3 +58,5 @@
 .main-pad { padding-top: var(--sp-4); }
 .result { margin: 0 0 var(--sp-1); color: #fff; font-size: 1rem; font-weight: var(--fw-bold); }
 .ctl { width: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+.bowling .table th, .bowling .table td { padding-inline: var(--sp-1); }
+.bowling .table :is(th, td):first-child { padding-left: 0; }
