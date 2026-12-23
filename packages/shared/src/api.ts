@@ -1,4 +1,4 @@
-import type { AuthResult, Ball, Bucket, ChatMsg, MatchSummary, NewsFeed, Prediction, Row } from './types';
+import type { AuthResult, Ball, Bucket, ChatMsg, FullScorecard, MatchDetail, MatchSummary, NewsFeed, Prediction, Row } from './types';
 
 const TOKEN_KEY = 'krik_token';
 const BASE = '/api';
@@ -38,6 +38,8 @@ export const login = (email: string, password: string) =>
 export const signup = (email: string, password: string, name: string) =>
   request<AuthResult>('/auth/signup', { body: { email, password, name } });
 export const getMatches = () => request<{ matches: MatchSummary[] }>('/matches').then((r) => r.matches);
+export const getMatch = (id: string) => request<MatchDetail>(m(id));
+export const getScorecard = (id: string) => request<FullScorecard>(`${m(id)}/scorecard`);
 export const getBalls = (id: string, since = 0) =>
   request<{ balls: Ball[] }>(`${m(id)}/balls?since=${since}`).then((r) => r.balls);
 export const predict = (id: string, p: { innings: 1 | 2; over: number; bucket: Bucket }) =>
