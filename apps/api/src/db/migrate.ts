@@ -4,6 +4,7 @@ import { config } from '../config.js';
 import { pool } from './pool.js';
 import { playMatch } from '../sim/history.js';
 import { inferNonStrikers } from '../sim/outcomes.js';
+import { highlightsFromBalls } from '../ai/summary.js';
 import { overData, templateOverSummary } from '../ai/overSummary.js';
 import type { Ball } from '../matches/types.js';
 import { LEGACY, squad, teamCode } from '../sim/squads.js';
@@ -32,7 +33,7 @@ const PAST: [string, string, string, string, number][] = [
 ];
 
 // bump when the sample matches must be rebuilt (new squads, new results); only the PAST ids are touched
-const SEED_VERSION = '3';
+const SEED_VERSION = '4';
 
 async function seedSquads(c: { query: typeof pool.query }, id: string, a: string, b: string): Promise<void> {
   const rows = [['a', a], ['b', b]].flatMap(([t, n]) => squad(n!).map((p) => [t, p.order, p.name, p.role, p.captain] as const));
@@ -69,8 +70,10 @@ async function seedPast(): Promise<void> {
          SELECT * FROM unnest($1::text[],$2::int[],$3::int[],$4::int[],$5::int[],$6::int[],$7::bool[],$8::int[],$9::int[],$10::text[],$11::bool[],$12::text[],$13::text[],$14::text[])`,
         [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].map((k) => v.map((r) => r[k])),
       );
-      for (const inn of [1, 2] as const) { // template line for every over, no LLM
+      for (const inn of [1, 2] as const) { // innings summary, then template line for every over, no LLM
         const ib = balls.filter((b) => b.innings === inn) as Ball[];
+        const h = highlightsFromBalls(ib);
+        await c.query("INSERT INTO summaries (match_id, cycle, innings, text, highlights) VALUES ($1,0,$2,$3,$4)", [id, inn, h.join(' '), JSON.stringify(h)]);
         for (const o of [...new Set(ib.map((b) => b.over))]) {
           const d = overData(ib, o, inn === 1 ? t1 : t2);
           await c.query(

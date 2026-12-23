@@ -31,6 +31,17 @@ describe('completed matches', () => {
     expect(r.rows.map((x) => x.id)).toEqual([...IDS].sort());
     expect((await pool.query('SELECT COUNT(*)::int n FROM balls WHERE match_id=$1', [IDS[0]])).rows[0].n).toBeGreaterThan(100);
   });
+  it('every seeded innings has a grounded template summary, idempotent', async () => {
+    await migrate();
+    const r = await request(app).get(`/api/matches/${IDS[0]}/summaries`);
+    expect(r.body.summaries).toHaveLength(2);
+    const b = await ballsSince(IDS[0]!, 0);
+    const i1 = scorecard(b.filter((x) => x.innings === 1));
+    const s1 = r.body.summaries.find((x: any) => x.innings === 1);
+    expect(s1.highlights).toHaveLength(3);
+    expect(s1.highlights[0]).toContain(`${i1.runs}/${i1.wickets} in ${i1.overs} overs`);
+    for (const id of IDS) expect((await pool.query('SELECT COUNT(*)::int n FROM summaries WHERE match_id=$1', [id])).rows[0].n).toBe(2);
+  });
   it('result matches the balls', async () => {
     for (const id of IDS) {
       const { rows: [m] } = await pool.query('SELECT result, started_at FROM matches WHERE id=$1', [id]);

@@ -5,6 +5,7 @@ import type { Ball } from '../matches/types.js';
 import type { Broadcaster } from '../ports.js';
 import { numbersGrounded } from './grounding.js';
 import type { LLMProvider } from './provider.js';
+import { scorecard } from '../matches/scorecard.js';
 import { buildStats, type Stats } from './stats.js';
 
 const SYSTEM =
@@ -17,6 +18,23 @@ export const templateHighlights = (s: Stats): string[] => [
   s.topScorer ? `${s.topScorer.name} top scored with ${s.topScorer.runs}.` : 'No top scorer recorded.',
   s.topWicketTaker ? `${s.topWicketTaker.name} took ${s.topWicketTaker.wickets} wickets.` : `Extras conceded: ${s.extras}.`,
 ];
+
+// same three lines from one innings of stored balls, no db; used to seed finished sample matches
+export function highlightsFromBalls(balls: Ball[]): string[] {
+  const sc = scorecard(balls);
+  const bat = new Map<string, number>(), wk = new Map<string, number>();
+  for (const b of balls) {
+    bat.set(b.batter, (bat.get(b.batter) ?? 0) + b.runsBat);
+    if (b.wicket) wk.set(b.bowler, (wk.get(b.bowler) ?? 0) + 1);
+  }
+  const top = [...bat].sort((a, b) => b[1] - a[1])[0];
+  const best = [...wk].sort((a, b) => b[1] - a[1])[0];
+  return templateHighlights({
+    score: sc, extras: balls.reduce((n, b) => n + b.extras, 0),
+    topScorer: top ? { name: top[0], runs: top[1] } : null,
+    topWicketTaker: best ? { name: best[0], wickets: best[1] } : null,
+  } as Stats);
+}
 
 async function highlights(llm: LLMProvider, stats: Stats, timeoutMs: number): Promise<string[]> {
   try {
