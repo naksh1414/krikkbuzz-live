@@ -52,11 +52,11 @@ export function WormChart({ balls, card }: { balls: Ball[]; card: Card | null })
       </svg>
       <p className="tip num" aria-hidden="true">Over {sel.over + 1}: <b>{sel.runs}</b> runs{sel.wickets ? `, ${sel.wickets} wkt` : ''} · total <b>{sel.total}</b></p>
       <p className="hint">Bars: runs in the over (left scale). Line: running total (right scale). Red dots: wickets.</p>
-      <table className="sr-only">
+      <div className="sr-only"><table>
         <caption>Runs per over</caption>
         <thead><tr><th>Over</th><th>Runs</th><th>Wickets</th><th>Total</th></tr></thead>
         <tbody>{overs.map((o) => <tr key={o.over}><td>{o.over + 1}</td><td>{o.runs}</td><td>{o.wickets}</td><td>{o.total}</td></tr>)}</tbody>
-      </table>
+      </table></div>
     </section>
   );
 }
