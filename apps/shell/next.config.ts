@@ -7,6 +7,7 @@ const PLAY = process.env.PLAY_URL ?? 'http://localhost:3002';
 
 const config: NextConfig = {
   output: 'standalone',
+  devIndicators: false,
   outputFileTracingRoot: path.resolve(process.cwd(), '../..'),
   transpilePackages: ['@krik/shared', '@krik/design'],
   async rewrites() {

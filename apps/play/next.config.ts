@@ -7,6 +7,7 @@ const API = process.env.API_URL ?? 'http://localhost:4000';
 const config: NextConfig = {
   basePath: '/play',
   output: 'standalone',
+  devIndicators: false,
   outputFileTracingRoot: path.resolve(process.cwd(), '../..'),
   transpilePackages: ['@krik/shared', '@krik/design'],
   async rewrites() {
