@@ -1,6 +1,6 @@
 import express, { type Express } from 'express';
 import { aiRoutes } from './ai/routes.js';
-import { LlmBudget } from './ai/budget.js';
+import { FallbackProvider } from './ai/fallback.js';
 import { requireAuth, requireRole } from './auth/middleware.js';
 import { authRoutes } from './auth/routes.js';
 import { buildContainer, type Container, type Deps } from './container.js';
@@ -23,7 +23,7 @@ export function buildApp(deps: Deps & { container?: Container } = {}): Express {
   });
   app.use(express.json({ limit: '10kb' }));
   app.get('/api/health', (_q, r) => { r.json({ status: 'ok' }); });
-  app.get('/api/health/llm', requireAuth, requireRole('admin'), (_q, r) => { r.json(c.llm instanceof LlmBudget ? c.llm.state() : { budget: 'none' }); });
+  app.get('/api/health/llm', requireAuth, requireRole('admin'), (_q, r) => { r.json(c.llm instanceof FallbackProvider ? c.llm.status() : { budget: 'none' }); });
   app.use('/api/auth', authRoutes(c.authLimiter, c.authIpLimiter));
   app.use('/api/matches', matchRoutes(c));
   app.use('/api/matches', predictionRoutes);

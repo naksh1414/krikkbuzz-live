@@ -15,6 +15,8 @@ export const config = {
   adminPassword: need('ADMIN_PASSWORD'),
   llmProvider: process.env.LLM_PROVIDER ?? 'groq',
   groqApiKey: process.env.GROQ_API_KEY ?? '',
+  geminiApiKey: process.env.GEMINI_API_KEY ?? '',
+  openrouterApiKey: process.env.OPENROUTER_API_KEY ?? '',
   tickMs: Number(process.env.TICK_MS ?? 3000),
   overBreakMs: Number(process.env.OVER_BREAK_MS ?? 30000),
   inningsBreakMs: Number(process.env.INNINGS_BREAK_MS ?? process.env.OVER_BREAK_MS ?? 30000),
