@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { ApiError, ask, useUser } from '@krik/shared';
 
-const ENDED = ['Who won?', 'Who was the top scorer?', 'Who was the best bowler?', 'How many sixes were hit?'];
+const ENDED = ['Who won?', 'Top scorer?', 'Best bowler?', 'How many sixes?'];
 const CHIPS = ['Who is the top scorer?', 'How many wickets have fallen?', 'What is the current run rate?', 'Who has the most wickets?', 'How many sixes so far?'];
 
 function explain(e: unknown): string {
