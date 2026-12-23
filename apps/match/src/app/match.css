@@ -79,7 +79,8 @@
 .cr-row.on-strike { background: var(--blue-50); box-shadow: inset 3px 0 0 var(--c-accent); }
 .strike { width: 0.5rem; height: 0.5rem; border-radius: 50%; }
 .on-strike .strike { background: var(--c-accent); box-shadow: 0 0 0 3px var(--blue-100); }
-.cr-bowl { grid-template-columns: 0.5rem minmax(0, 1fr) auto auto; margin-top: var(--sp-1); border-top: 1px solid var(--c-line); border-radius: 0; }
+.cr-bowl { grid-template-columns: 0.5rem minmax(0, 1fr) 5.5rem 2.75rem; border-radius: 0; }
+.cr-bowl-head { margin-top: var(--sp-1); padding-top: var(--sp-1); border-top: 1px solid var(--c-line); border-radius: 0; }
 .cr-ic { width: 0.5rem; height: 0.5rem; border-radius: 2px; background: var(--c-six); }
 .cr-fig, .cr-econ { color: var(--c-text-muted); }
 .cr-fig b, .cr-econ b { color: var(--c-text); }

@@ -19,12 +19,15 @@ function AtCreaseView({ bat, bowler, stand }: Props) {
         </div>
       ))}
       {bowler && (
+        <>
+        <div className="cr-row cr-head cr-bowl cr-bowl-head" aria-hidden="true"><span /><span>Bowler</span><span>O-M-R-W</span><span>Econ</span></div>
         <div className="cr-row cr-bowl" aria-label={`Bowler ${bowler.name}, ${bowler.overs} overs, ${bowler.maidens} maidens, ${bowler.runs} runs, ${bowler.wickets} wickets, economy ${bowler.econ}`}>
           <span className="cr-ic" aria-hidden="true" />
           <b className="cr-name">{bowler.name}</b>
           <span className="cr-fig">{bowler.overs}-{bowler.maidens}-{bowler.runs}-<b>{bowler.wickets}</b></span>
-          <span className="cr-econ">Econ <b>{bowler.econ}</b></span>
+          <span className="cr-econ"><b>{bowler.econ}</b></span>
         </div>
+        </>
       )}
       {stand && <p className="cr-stand">Partnership <b>{stand.runs}</b> ({stand.balls})</p>}
     </section>
