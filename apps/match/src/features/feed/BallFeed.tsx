@@ -8,7 +8,7 @@ export function BallFeed({ balls, commentary }: { balls: Ball[]; commentary: Rec
   if (!balls.length) return <p className="muted">No balls yet.</p>;
   const recent = balls.slice(-30).reverse();
   return (
-    <ol className="feed" aria-label="Ball by ball">
+    <ol className="feed" aria-label="Ball by ball" tabIndex={0}>
       {recent.map((b) => (
         <li key={b.seq} className="card ball">
           <span className={`chip num ${kind(b)}`} aria-label={`${label(b)} runs`}>{label(b)}</span>

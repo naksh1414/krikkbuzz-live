@@ -52,3 +52,11 @@ CREATE TABLE IF NOT EXISTS summaries (
   highlights JSONB NOT NULL,
   PRIMARY KEY (match_id, cycle, innings)
 );
+CREATE TABLE IF NOT EXISTS news_items (
+  id SERIAL PRIMARY KEY,
+  title TEXT NOT NULL,
+  summary TEXT NOT NULL,
+  url TEXT NOT NULL,
+  source TEXT NOT NULL,
+  published_at TIMESTAMPTZ NOT NULL
+);

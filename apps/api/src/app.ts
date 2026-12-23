@@ -7,6 +7,7 @@ import { buildContainer, type Container, type Deps } from './container.js';
 import { errorHandler, HttpError } from './errors.js';
 import { chatRoutes } from './chat/routes.js';
 import { predictionRoutes } from './predictions/routes.js';
+import { newsRoutes } from './news/routes.js';
 import { matchRoutes } from './matches/routes.js';
 
 export function buildApp(deps: Deps & { container?: Container } = {}): Express {
@@ -28,6 +29,7 @@ export function buildApp(deps: Deps & { container?: Container } = {}): Express {
   app.use('/api/matches', predictionRoutes);
   app.use('/api/matches', chatRoutes(c.chat));
   app.use('/api/matches', aiRoutes(c.llm, c.askLimiter));
+  app.use('/api/news', newsRoutes(c.news));
   app.use('/api', () => { throw new HttpError(404, { error: 'not found' }); });
   app.use(errorHandler);
   return app;

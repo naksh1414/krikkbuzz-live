@@ -1,41 +1,25 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="stylesheet" href="../../../packages/design/tokens.css"><link rel="stylesheet" href="../../../packages/design/base.css"><title>Demo T20 - Krikbuzz Live</title><style>
-.wrap{max-width:var(--content-max);margin:0 auto;padding:var(--sp-4) var(--gutter)}
-header.top{display:flex;justify-content:space-between;align-items:center;padding:var(--sp-3) var(--gutter);border-bottom:1px solid var(--c-line)}
-.logo{font:var(--fw-bold) var(--fs-lg)/1 var(--font-display);letter-spacing:.02em;color:var(--c-text);text-decoration:none}
-h1,h2{font-family:var(--font-display);line-height:var(--lh-tight)}
-h1{font-size:var(--fs-xl);margin:var(--sp-4) 0}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:var(--tap);padding:0 var(--sp-4);border-radius:var(--r-md);border:1px solid var(--c-accent);background:var(--c-accent);color:var(--c-on-accent);font-weight:var(--fw-bold);text-decoration:none;transition:transform var(--dur-fast) var(--ease-out)}
-.btn:active{transform:scale(.97)}
-.btn.ghost{background:transparent;color:var(--c-accent)}
-.live{display:inline-block;padding:2px var(--sp-3);border-radius:var(--r-pill);background:var(--c-live);color:var(--c-on-live);font-size:var(--fs-xs);font-weight:var(--fw-bold)}
-.surface{background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--r-md);padding:var(--sp-4)}
-.muted{color:var(--c-text-muted)}
-.big{font:var(--fw-bold) var(--fs-score)/1 var(--font-display)}
-</style>
-<style>
-.banner{background:var(--c-warn);color:var(--c-bg);padding:var(--sp-2) var(--gutter);font-size:var(--fs-sm);font-weight:var(--fw-medium)}
-.bug{position:sticky;top:0;z-index:var(--z-sticky);background:var(--c-surface);border-bottom:1px solid var(--c-line);padding:var(--sp-3) var(--gutter)}
-.bug .line{display:flex;align-items:baseline;gap:var(--sp-4)}
-.tabs{display:flex;gap:var(--sp-2);padding:var(--sp-3) var(--gutter)}
-.tab{min-height:var(--tap);padding:0 var(--sp-4);border-radius:var(--r-pill);border:1px solid var(--c-line);background:transparent}
-.tab[aria-selected=true]{background:var(--c-accent);color:var(--c-on-accent);border-color:var(--c-accent)}
-.feed{list-style:none;padding:0 var(--gutter)}
-.feed li{display:grid;grid-template-columns:3.5rem 1fr;gap:var(--sp-3);padding:var(--sp-3) 0;border-bottom:1px solid var(--c-line)}
-.ov{font:var(--fw-bold) var(--fs-lg)/1 var(--font-display)}
-.w{color:var(--c-wicket);font-weight:var(--fw-bold)}.b{color:var(--c-boundary);font-weight:var(--fw-bold)}
-.cols{display:block}@media(min-width:64rem){.cols{display:grid;grid-template-columns:3fr 2fr;gap:var(--sp-6);max-width:var(--content-max);margin:0 auto}}
-.composer{display:flex;gap:var(--sp-2);padding:var(--sp-3) var(--gutter)}
-.composer input{flex:1;min-height:var(--tap);padding:0 var(--sp-3);border:1px solid var(--c-line);border-radius:var(--r-md);background:var(--c-surface)}
-</style></head><body>
-<div class="banner" role="status">Reconnecting, catching up...</div>
-<div class="bug"><span class="live">LIVE</span>
-<div class="line" aria-live="polite" aria-atomic="true"><span class="big num">142/4</span><span class="num">Overs 16.2</span><span class="num muted">RR 8.71</span></div>
-<p class="muted num">Last: 1 <span class="w">W</span> <span class="b">4</span> 0 <span class="b">6</span> 1</p></div>
-<div class="cols"><section>
-<div class="tabs" role="tablist"><button class="tab" role="tab" aria-selected="true">Feed</button><button class="tab" role="tab" aria-selected="false">Chat</button><button class="tab" role="tab" aria-selected="false">Ask</button></div>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#ffffff"><link rel="stylesheet" href="../../../packages/design/tokens.css"><link rel="stylesheet" href="../../../packages/design/base.css"><title>Demo T20 - Krikbuzz Live</title></head><body>
+<div class="banner" role="status">Reconnecting, showing the last known score.</div>
+<header class="nav"><a class="brand" href="home.html">Krikbuzz</a><a class="switcher grow" href="home.html" style="max-width:14rem">Demo T20: IND v AUS</a><span class="avatar" aria-label="Your account">AK</span></header>
+<section class="scoreboard" aria-label="Score"><div class="teams"><span>IND batting</span><span class="live-tag"><span class="live-dot"></span>LIVE</span></div>
+<p class="scoreboard-main num" aria-live="polite" aria-atomic="true">142/4</p>
+<div class="scoreboard-meta"><span>Overs <b>16.2</b></span><span>RR <b>8.71</b></span><span>Target <b>--</b></span></div>
+<div class="scoreboard-balls"><span class="label">Last</span><span class="bubble run">1</span><span class="bubble wicket">W</span><span class="bubble four">4</span><span class="bubble dot">0</span><span class="bubble six">6</span><span class="bubble extra">Wd</span></div></section>
+<main class="page"><div class="cols"><section class="stack">
+<div class="row" aria-label="Effect demo"><span class="muted">Demo</span><button class="btn secondary sm" data-fx="fx-six">Six</button><button class="btn secondary sm" data-fx="fx-four">Four</button><button class="btn secondary sm" data-fx="fx-wicket">Wicket</button></div>
+<div class="tabs fill" role="tablist"><button class="tab" role="tab" aria-selected="true">Feed</button><button class="tab" role="tab" aria-selected="false">Chat</button><button class="tab" role="tab" aria-selected="false">Ask</button></div>
 <ol class="feed">
-<li><span class="ov num">16.2</span><div><strong>Kohli to Starc, <span class="b">FOUR</span></strong><p class="muted">Cracked through cover.</p></div></li>
-<li><span class="ov num">16.1</span><div><strong>Kohli to Starc, 1 run</strong><p class="muted">Worked off the pads.</p></div></li>
-<li><span class="ov num">15.6</span><div><strong>Pandya to Cummins, <span class="w">WICKET</span></strong><p class="muted">Caught at long-on.</p></div></li></ol></section>
-<aside><h2 class="sr-only">Chat</h2><div class="composer"><label class="sr-only" for="m">Message</label><input id="m" placeholder="Log in to chat" disabled><button class="btn" disabled>Send</button></div></aside></div>
-</body></html>
+<li class="feed-item"><span class="over">16.2</span><span class="bubble four">4</span><div><p class="what">Kohli to Starc, FOUR</p><p class="comment">Cracked through cover, no chance for the fielder.</p></div></li>
+<li class="feed-item"><span class="over">16.1</span><span class="bubble run">1</span><div><p class="what">Kohli to Starc, 1 run</p><p class="comment">Worked off the pads.</p></div></li>
+<li class="feed-item is-wicket"><span class="over">15.6</span><span class="bubble wicket">W</span><div><p class="what">Pandya to Cummins, WICKET</p><p class="comment">Caught at long-on. Fourth down.</p></div></li>
+<li class="feed-item"><span class="over">15.5</span><span class="bubble dot">0</span><div><p class="what">Pandya to Cummins, no run</p></div></li>
+<li class="feed-item"><span class="over">15.4</span><span class="bubble six">6</span><div><p class="what">Pandya to Cummins, SIX</p><p class="comment">Launched over midwicket.</p></div></li></ol></section>
+<aside class="card stack"><h2>Fan chat</h2>
+<div class="empty"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><strong>No messages yet</strong><span>Be the first to say something.</span></div>
+<div class="row-input"><label class="sr-only" for="m">Message</label><input id="m" placeholder="Log in to chat" disabled><button class="btn" disabled>Send</button></div></aside></div></main><script>
+const sb=document.querySelector('.scoreboard'),fx=['fx-six','fx-four','fx-wicket'];
+function play(c){sb.classList.remove(...fx);void sb.offsetWidth;sb.classList.add(c)}
+sb.addEventListener('animationend',e=>{if(e.animationName.endsWith('-word'))sb.classList.remove(...fx)});
+document.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>play(b.dataset.fx));
+if(location.hash)play('fx-'+location.hash.slice(1));
+</script></body></html>

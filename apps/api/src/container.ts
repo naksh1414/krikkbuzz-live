@@ -9,6 +9,8 @@ import { createLimiter, type Limiter } from './chat/rateLimit.js';
 import type { Broadcaster } from './ports.js';
 import { startPredictions } from './predictions/service.js';
 import { Hub } from './realtime/hub.js';
+import { sampleNews } from './news/repository.js';
+import { httpFetcher, NewsService } from './news/service.js';
 import { createSimulator, type Simulator } from './sim/simulator.js';
 
 export type Deps = { llm?: LLMProvider; broadcaster?: Broadcaster; authLimiter?: Limiter };
@@ -16,6 +18,7 @@ export type Container = {
   hub: Hub; // concrete type only for the ws server; services take Broadcaster
   llm: LLMProvider;
   chat: ChatService;
+  news: NewsService;
   authLimiter: Limiter;
   authIpLimiter: Limiter;
   askLimiter: Limiter;
@@ -32,6 +35,7 @@ export function buildContainer(deps: Deps = {}): Container {
   return {
     hub,
     llm,
+    news: new NewsService(httpFetcher(process.env.NEWS_FEED_URL || 'https://feeds.bbci.co.uk/sport/cricket/rss.xml'), sampleNews, process.env.NEWS_FEED_NAME || 'BBC Sport'),
     chat: new ChatService(out, createLimiter(5, 10_000), llm),
     askLimiter: createLimiter(10, 60_000),
     authLimiter: deps.authLimiter ?? createLimiter(10, 60_000),

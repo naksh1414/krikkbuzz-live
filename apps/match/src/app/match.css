@@ -9,3 +9,5 @@
 .chip.boundary { background: var(--c-boundary); color: var(--c-on-accent); }
 .chip.wicket { background: var(--c-wicket); color: var(--c-on-live); }
 .chat-log { max-height: 16rem; overflow-y: auto; margin-bottom: var(--sp-3); }
+.answer { margin: var(--sp-3) 0 0; padding: var(--sp-3); border-radius: var(--r-sm); background: var(--c-surface-2); font-weight: var(--fw-bold); }
+@media (max-width: 47.99rem) { .feed { max-height: 26rem; overflow-y: auto; } }

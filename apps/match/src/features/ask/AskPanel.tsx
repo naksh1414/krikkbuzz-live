@@ -1,6 +1,13 @@
 'use client';
 import { useState, type FormEvent } from 'react';
-import { ask, useUser } from '@krik/shared';
+import { ApiError, ask, useUser } from '@krik/shared';
+
+function explain(e: unknown): string {
+  if (e instanceof ApiError && e.status === 429) return 'Slow down: wait a few seconds before asking again.';
+  if (e instanceof ApiError && e.status === 401) return 'Log in to ask.';
+  if (e instanceof ApiError && e.status === 400) return 'Ask a shorter question (up to 300 characters).';
+  return e instanceof Error ? e.message : 'Could not get an answer';
+}
 
 export function AskPanel({ id }: { id: string }) {
   const user = useUser();
@@ -13,7 +20,7 @@ export function AskPanel({ id }: { id: string }) {
     const question = String(new FormData(e.currentTarget).get('q')).trim();
     if (!question) return;
     setBusy(true); setError(null); setAnswer(null);
-    try { setAnswer(await ask(id, question)); } catch (err) { setError(err instanceof Error ? err.message : 'Failed'); }
+    try { setAnswer(await ask(id, question)); } catch (err) { setError(explain(err)); }
     setBusy(false);
   }
 
@@ -29,7 +36,7 @@ export function AskPanel({ id }: { id: string }) {
       ) : (
         <p className="muted"><a href="/login">Log in</a> to ask.</p>
       )}
-      <div aria-live="polite">{answer && <p>{answer}</p>}</div>
+      <div aria-live="polite">{answer && <p className="answer" ref={(el) => el?.scrollIntoView({ block: 'nearest' })}>{answer}</p>}</div>
       {error && <p role="alert" className="alert">{error}</p>}
     </section>
   );
