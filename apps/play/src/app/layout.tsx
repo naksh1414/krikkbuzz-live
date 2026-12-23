@@ -5,7 +5,7 @@ import './globals.css';
 import './play.css';
 
 export const metadata: Metadata = { title: 'Predict | Krikbuzz Live' };
-export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#0b6b3a' };
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#ffffff' };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
