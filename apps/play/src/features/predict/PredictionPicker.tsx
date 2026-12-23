@@ -23,6 +23,8 @@ export function PredictionPicker({ id, target, balls, onSaved }: { id: string; t
   const [dup, setDup] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [here, setHere] = useState('');
+  useEffect(() => setHere(location.pathname + location.search), []); // client only; AuthForm accepts same-origin paths
   const key = target ? `${target.innings}-${target.over}` : '';
   useEffect(() => { setDone(null); setLocked(false); setDup(false); setError(null); }, [key]);
 
@@ -73,7 +75,7 @@ export function PredictionPicker({ id, target, balls, onSaved }: { id: string; t
         ))}
       </fieldset>
       <p className="muted hint">10 points for the exact range, 3 for a neighbouring one.</p>
-      {!user && <p className="alert">{user === null ? <><a href="/login">Log in</a> to make a prediction.</> : 'Checking your session.'}</p>}
+      {!user && <p className="alert">{user === null ? <><a href={`/login${here ? `?next=${encodeURIComponent(here)}` : ''}`}>Log in</a> to make a prediction.</> : 'Checking your session.'}</p>}
       {locked && <p role="status" className="alert warn row"><Lock /> Over in progress, predictions closed.</p>}
       {done && <p role="status" className="alert success">Locked in: {done} runs in over {target.over + 1}. Good luck!</p>}
       {error && !locked && <p role="alert" className="alert error">{error}</p>}
