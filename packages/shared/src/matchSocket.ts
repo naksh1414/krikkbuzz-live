@@ -6,7 +6,7 @@ type WsLike = {
   onclose: (() => void) | null;
   close(): void;
 };
-type Options = { baseUrl: string; makeSocket: (url: string) => WsLike; onChange: () => void };
+type Options = { baseUrl: string; makeSocket: (url: string) => WsLike; onChange: () => void; random?: () => number };
 type Frame =
   | ({ type: 'ball' } & Ball)
   | { type: 'commentary'; seq: number; text: string }
@@ -14,7 +14,13 @@ type Frame =
   | { type: 'leaderboard'; rows: Row[] };
 
 const MIN_MS = 500;
-const MAX_MS = 8000;
+const MAX_MS = 15_000;
+
+/** exponential, capped, with jitter in the upper half so clients dropped together do not reconnect together */
+export const backoffMs = (attempt: number, random: () => number = Math.random): number => {
+  const base = Math.min(MIN_MS * 2 ** attempt, MAX_MS);
+  return base / 2 + (base / 2) * random();
+};
 
 export class MatchSocket {
   private ws: WsLike | null = null;
@@ -48,7 +54,7 @@ export class MatchSocket {
     ws.onclose = () => {
       if (this.stopped) return;
       this.setStatus('reconnecting');
-      const delay = Math.min(MIN_MS * 2 ** this.attempts++, MAX_MS);
+      const delay = backoffMs(this.attempts++, this.opts.random);
       this.timer = setTimeout(() => this.connect(), delay);
     };
   }

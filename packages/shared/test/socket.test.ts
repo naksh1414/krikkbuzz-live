@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
-import { MatchSocket } from '../src/matchSocket';
+import { backoffMs, MatchSocket } from '../src/matchSocket';
 import type { Ball } from '../src/types';
 
 class FakeWs {
@@ -44,13 +44,18 @@ describe('MatchSocket', () => {
     [3, 1, 2].forEach((n) => w.send({ type: 'ball', ...ball(n) }));
     expect(s.state().balls.map((b) => b.seq)).toEqual([1, 2, 3]);
   });
-  it('backs off exponentially up to 8s', () => {
-    const s = make(); s.start();
-    for (let i = 0; i < 7; i++) { FakeWs.all.at(-1)!.drop(); vi.advanceTimersByTime(8000); }
+  it('backs off exponentially with jitter, capped at 15s, reset after a successful open', () => {
+    expect([0, 1, 2, 5, 9].map((a) => backoffMs(a, () => 1))).toEqual([500, 1000, 2000, 15_000, 15_000]);
+    expect(backoffMs(3, () => 0)).toBe(2000);
+    const s = new MatchSocket('demo', { makeSocket: (u) => new FakeWs(u) as never, baseUrl: 'ws://h', onChange: () => {}, random: () => 1 });
+    s.start();
+    for (let i = 0; i < 7; i++) { FakeWs.all.at(-1)!.drop(); vi.advanceTimersByTime(15_000); }
     const n = FakeWs.all.length;
-    FakeWs.all.at(-1)!.drop(); vi.advanceTimersByTime(7999);
+    FakeWs.all.at(-1)!.drop(); vi.advanceTimersByTime(14_999);
     expect(FakeWs.all.length).toBe(n);
     vi.advanceTimersByTime(1); expect(FakeWs.all.length).toBe(n + 1);
+    FakeWs.all.at(-1)!.open(); FakeWs.all.at(-1)!.drop(); vi.advanceTimersByTime(500);
+    expect(FakeWs.all.length).toBe(n + 2);
   });
   it('stores commentary, chat, leaderboard; stop prevents reconnect', () => {
     const s = make(); s.start(); const w = FakeWs.all[0]!; w.open();
