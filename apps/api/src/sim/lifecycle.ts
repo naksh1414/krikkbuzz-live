@@ -86,7 +86,7 @@ async function copyCycle(c: PoolClient, from: string, cycle: number, id: string,
 
 // rotate through the nations by cycle; the salt keeps the live matches on different pairs. Always a != b.
 export function pairFor(matchId: string, cycle: number): [string, string] {
-  const k = cycle + [...matchId].reduce((n, ch) => n + ch.charCodeAt(0), 0);
+  const k = cycle + [...matchId].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 0); // string hash: demo and the live ids land on distinct offsets
   const n = NATIONS.length;
   return [NATIONS[k % n]!, NATIONS[(k + 1 + (Math.floor(k / n) % (n - 1))) % n]!];
 }

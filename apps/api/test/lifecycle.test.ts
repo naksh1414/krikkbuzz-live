@@ -76,6 +76,8 @@ describe('pairFor', () => {
         expect(pairFor(id, c + 1)).not.toEqual([a, b]);
       }
     }
+    const ids = ['demo', 'live-ind-eng', 'live-aus-sa', 'live-pak-nz'];
+    expect(new Set(ids.map((id) => pairFor(id, 3)[0])).size).toBe(4); // same cycle, four different home sides
   });
 });
 
