@@ -7,7 +7,7 @@ export type Summary = {
   cycle: number; innings: number; over: number; text: string; runs: number; wickets: number;
   score: { runs: number; wickets: number; overs: string }; source: 'ai' | 'template';
 };
-export type Break = { cycle: number; innings: number; over: number; until: number; durationMs: number };
+export type Break = { cycle: number; innings: number; over: number; until: number; durationMs: number; reason?: 'match_end' };
 
 const sum = (inn: Ball[]) => inn.reduce((n, b) => n + b.runsBat + b.extras, 0);
 

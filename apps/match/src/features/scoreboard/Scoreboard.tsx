@@ -12,13 +12,13 @@ type Props = {
   card: Card | null; status: SocketStatus;
   chase: ReturnType<typeof chaseOf>; slots: ReturnType<typeof overSlots>;
   brk: { label: string; frac: number } | null;
-  alert: ReactNode;
+  alert: ReactNode; end?: ReactNode; // end: match-complete overlay
   event: (FxEvent & { n: number }) | null; fxRef: Ref<HTMLElement>; onAnimationEnd: AnimationEventHandler<HTMLElement>;
 };
 
 const Bubble = ({ b }: { b: Ball }) => <span className={`bubble ${ballKind(b)}`} role="img" aria-label={ballWords(b)}>{ballLabel(b)}</span>;
 
-function ScoreboardView({ team, card, status, chase, slots, brk, alert, event, fxRef, onAnimationEnd }: Props) {
+function ScoreboardView({ team, card, status, chase, slots, brk, alert, end, event, fxRef, onAnimationEnd }: Props) {
   const score = card ? `${card.runs}/${card.wickets}` : '0/0';
   const prev = useRef<string | null>(null);
   const changed = prev.current !== null && prev.current !== score;
@@ -66,6 +66,7 @@ function ScoreboardView({ team, card, status, chase, slots, brk, alert, event, f
           </>
         )}
       </div>
+      {end}
       {live && <Celebration key={live.n} kind={live.fx} onDone={() => setLive(null)} />}
     </section>
   );

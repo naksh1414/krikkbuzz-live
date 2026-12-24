@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { mergeSummaries, breakEnd, type Break, type Summary } from './derive';
 
-type Frame = { type?: string; cycle: number; innings: number; over: number; until?: string; durationMs?: number } & Partial<Summary>;
+type Frame = { type?: string; cycle: number; innings: number; over: number; until?: string; durationMs?: number; reason?: 'match_end' } & Partial<Summary>;
 const isSummary = (s: Partial<Summary>): s is Summary => typeof s.text === 'string' && typeof s.cycle === 'number';
 
 /** Over breaks and commentator summaries. Own socket: unknown frames are the only thing it reads, and a missing endpoint just means no summaries. */
@@ -24,7 +24,7 @@ export function useOverBreak(id: string) {
         let f: Frame;
         try { f = JSON.parse(String(e.data)) as Frame; } catch { return; }
         if (f.type === 'over_break' && f.until && f.durationMs) {
-          const brk: Break = { cycle: f.cycle, innings: f.innings, over: f.over, until: breakEnd(f.until, f.durationMs, Date.now()), durationMs: f.durationMs };
+          const brk: Break = { cycle: f.cycle, innings: f.innings, over: f.over, until: breakEnd(f.until, f.durationMs, Date.now()), durationMs: f.durationMs, reason: f.reason };
           set((p) => ({ ...p, brk }));
         } else if (f.type === 'over_summary' && isSummary(f)) {
           set((p) => ({ ...p, summaries: mergeSummaries(p.summaries, [f]) }));

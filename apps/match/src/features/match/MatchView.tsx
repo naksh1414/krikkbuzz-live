@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type KeyboardEvent } from 'react';
-import { currentScorecard, getMatch, getMatches, useAsync, type MatchDetail, type MatchSummary } from '@krik/shared';
+import { currentScorecard, getMatch, getMatches, matchOver, useAsync, type MatchDetail, type MatchSummary } from '@krik/shared';
 import { AskPanel } from '../ask/AskPanel';
 import { AtCrease } from '../scoreboard/AtCrease';
 import { BowlingTable } from '../scoreboard/BowlingTable';
@@ -14,6 +14,7 @@ import { battingSide } from '../scorecard/card';
 import { atCrease } from '../scoreboard/crease';
 import { currentBowler } from '../scoreboard/bowler';
 import { EndedView } from './EndedView';
+import { MatchEndCard } from './MatchEnd';
 import { WicketAlert } from './WicketAlert';
 import { useBallEffects } from './useBallEffects';
 import { useMatchFeed } from './useMatchFeed';
@@ -49,7 +50,8 @@ const Skeleton = () => (
 
 export function MatchView({ id }: { id: string }) {
   const matches = useAsync(() => getMatches(), []);
-  const detail = useAsync(() => getMatch(id), [id]).data; // squads are optional: the page works without them
+  const detailQ = useAsync(() => getMatch(id), [id]);
+  const detail = detailQ.data; // squads are optional: the page works without them
   const sum = matches.data?.find((m) => m.id === id);
   if (matches.loading) return <Skeleton />;
   if (matches.data && !sum) {
@@ -65,10 +67,10 @@ export function MatchView({ id }: { id: string }) {
     const others = (matches.data ?? []).filter((m) => m.status === 'completed' && m.id !== id).slice(0, 3);
     return <EndedView id={id} sum={sum} detail={detail} others={others} />;
   }
-  return <Live id={id} detail={detail} />;
+  return <Live id={id} detail={detail} refresh={detailQ.retry} />;
 }
 
-function Live({ id, detail }: { id: string; detail: MatchDetail | null }) {
+function Live({ id, detail, refresh }: { id: string; detail: MatchDetail | null; refresh: () => void }) {
   const feed = useMatchFeed(id);
   if (feed.loading) return <Skeleton />;
   if (feed.error) {
@@ -81,11 +83,19 @@ function Live({ id, detail }: { id: string; detail: MatchDetail | null }) {
       </main>
     );
   }
-  return <Body id={id} detail={detail} feed={feed} />;
+  return <Body id={id} detail={detail} feed={feed} refresh={refresh} />;
 }
 
-function Body({ id, detail, feed }: { id: string; detail: MatchDetail | null; feed: ReturnType<typeof useMatchFeed> }) {
+const END_TOAST_MS = 8000; // demo has no result pause: the card stays this long over the next match
+
+function Body({ id, detail, feed, refresh }: { id: string; detail: MatchDetail | null; feed: ReturnType<typeof useMatchFeed>; refresh: () => void }) {
   const { balls, status } = feed;
+  const cyc = balls.at(-1)?.cycle;
+  const seen = useRef(cyc);
+  useEffect(() => { // new match on this id: new teams and squads
+    if (cyc !== undefined && seen.current !== undefined && seen.current !== cyc) refresh();
+    seen.current = cyc;
+  }, [cyc, refresh]);
   const fx = useBallEffects(balls, true);
   const wide = useWide();
   const online = useOnline();
@@ -114,6 +124,11 @@ function Body({ id, detail, feed }: { id: string; detail: MatchDetail | null; fe
   const cd = brk ? countdown(brk.until, now) : null;
   const onBreak = brk && cd && cd.secs > 0 ? { label: cd.label, frac: Math.min(1, (brk.until - now) / brk.durationMs) } : null;
   const slots = useMemo(() => overSlots(d?.inn ?? [], !!onBreak), [d, onBreak]);
+  const [closed, setClosed] = useState<number | null>(null);
+  const end = feed.end ?? (last && detail?.result && matchOver(balls) ? { cycle: last.cycle, result: detail.result, archivedId: `${id}-c${last.cycle}`, at: 0 } : null);
+  const endNow = useNow(!!end && !!last && end.cycle !== last.cycle && Date.now() - end.at < END_TOAST_MS); // ticks only until the toast expires
+  const showEnd = end && last && closed !== end.cycle && (end.cycle === last.cycle || endNow - end.at < END_TOAST_MS);
+  const nextIn = brk?.reason === 'match_end' ? onBreak : null;
   const alert = useMemo(() => <WicketAlert event={fx.event} />, [fx.event]);
   useEffect(() => {
     let raf = 0;
@@ -139,7 +154,8 @@ function Body({ id, detail, feed }: { id: string; detail: MatchDetail | null; fe
         <div className="hero" data-compact={compact || undefined}>
           {!online ? <p role="status" className="banner">Offline, showing the last saved score.</p> : status === 'reconnecting' && <p role="status" className="banner">Reconnecting, showing the last known score.</p>}
           <Scoreboard team={card ? detail?.teams[battingSide(detail, card.innings)] : undefined} card={card} status={status} chase={d?.chase ?? null}
-            slots={slots} brk={onBreak} alert={alert} event={fx.event} fxRef={fx.ref} onAnimationEnd={fx.onAnimationEnd} />
+            slots={slots} brk={nextIn ? null : onBreak} alert={alert}
+            end={showEnd ? <MatchEndCard end={end} next={nextIn} onClose={() => setClosed(end.cycle)} /> : null} event={fx.event} fxRef={fx.ref} onAnimationEnd={fx.onAnimationEnd} />
         </div>
         <div className="crease-slot"><AtCrease bat={d?.bat ?? []} bowler={d?.bowler ?? null} stand={d ? d.stand : null} /></div>
         <section id="panel-feed" role="tabpanel" aria-labelledby="tab-feed" className="card flush feedcard" hidden={!wide && tab !== 'feed'}>
