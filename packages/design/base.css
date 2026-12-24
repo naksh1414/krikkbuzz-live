@@ -351,8 +351,11 @@ input, select, textarea { font-size: max(1rem, 16px); }
 .feed-item[class*="glow-"]::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; opacity: 0; animation: kb-fx-glow 1.4s ease-out both; }
 .glow-six::after { box-shadow: 0 0 0 2px #f59e0b, 0 0 18px 3px rgb(245 158 11 / 0.6); }
 .glow-four::after { box-shadow: 0 0 0 2px #3b82f6, 0 0 18px 3px rgb(59 130 246 / 0.55); }
-.ball-in { animation: kb-slide var(--dur-base) var(--ease-out) both; }
-.score-tick { display: inline-block; animation: kb-tick 300ms var(--ease-out) both; }
+.ball-in { animation: kb-nudge-down var(--dur-base) var(--ease-out); }
+.score-tick { display: inline-block; animation: kb-nudge-up 300ms var(--ease-out); }
+/* transform only: an opacity 0 start reads as a blank flash when the score or a feed row updates */
+@keyframes kb-nudge-up { from { transform: translateY(6px); } }
+@keyframes kb-nudge-down { from { transform: translateY(-8px); } }
 
 @keyframes kb-fx-flash { 0% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes kb-fx-zoom { 40% { transform: scale(1.02); } }
@@ -393,4 +396,5 @@ input, select, textarea { font-size: max(1rem, 16px); }
   .fx-layer .fx-word { transform: none !important; animation: kb-fx-reduced-word 1s linear both !important; }
   .feed-item[class*="glow-"]::after { animation: none !important; opacity: 1; }
   .fx-wicket .bubble.wicket { animation: none !important; }
+  .ball-in, .score-tick { animation: none; }
 }
