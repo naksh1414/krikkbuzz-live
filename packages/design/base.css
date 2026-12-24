@@ -311,8 +311,9 @@ input, select, textarea { font-size: max(1rem, 16px); }
    Toggle on .scoreboard: add .fx-six / .fx-four / .fx-wicket, remove when the event named *-word ends.
    .ball-in on a new feed item, .score-tick on the changed score digits. transform and opacity only. */
 .scoreboard::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; }
-.fx-six::before { background: rgb(251 191 36 / 0.22); animation: kb-fx-flash 0.5s ease-out both; }
-.fx-four::before { background: rgb(147 197 253 / 0.28); animation: kb-fx-flash 0.5s ease-out both; }
+/* edge glow, never a full-surface wash: a translucent tint over the blue hero reads as a white fade */
+.fx-six::before { box-shadow: inset 0 0 0 3px rgb(251 191 36 / 0.9), inset 0 0 32px 4px rgb(245 158 11 / 0.55); animation: kb-fx-flash 0.5s ease-out both; }
+.fx-four::before { box-shadow: inset 0 0 0 3px rgb(96 165 250 / 0.9), inset 0 0 32px 4px rgb(59 130 246 / 0.55); animation: kb-fx-flash 0.5s ease-out both; }
 .fx-wicket::before { box-shadow: inset 0 0 0 4px #fecaca, inset 0 0 48px 8px rgb(220 38 38 / 0.65); animation: kb-fx-pulse 1s ease-out both; }
 .fx-six .hero-in { animation: kb-fx-zoom 0.5s var(--ease-out); }
 .fx-wicket .bubble.wicket { animation: kb-fx-shake 0.5s ease-in-out 2; }
@@ -388,9 +389,7 @@ input, select, textarea { font-size: max(1rem, 16px); }
   }
   .live-dot::after { display: none; }
   /* effects: no motion, colour tint plus word only */
-  .scoreboard.fx-six::before, .scoreboard.fx-four::before, .scoreboard.fx-wicket::before { transform: none !important; animation: kb-fx-reduced-tint 1s linear both !important; background: rgb(251 191 36 / 0.25); box-shadow: none; }
-  .scoreboard.fx-four::before { background: rgb(147 197 253 / 0.3); }
-  .scoreboard.fx-wicket::before { background: rgb(220 38 38 / 0.45); }
+  .scoreboard.fx-six::before, .scoreboard.fx-four::before, .scoreboard.fx-wicket::before { transform: none !important; animation: kb-fx-reduced-tint 1s linear both !important; }
     .fx-six .hero-in { animation: none !important; }
   .fx-layer > :not(.fx-word) { display: none; }
   .fx-layer .fx-word { transform: none !important; animation: kb-fx-reduced-word 1s linear both !important; }
