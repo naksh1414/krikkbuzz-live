@@ -10,6 +10,5 @@ docker
 .env*
 **/.env*
 *.log
-**/.claude
 **/.vscode
 **/.idea
