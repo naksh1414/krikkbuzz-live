@@ -5,6 +5,7 @@ import { ballEvents, ballsSince } from '../matches/ballStore.js';
 import type { Ball } from '../matches/types.js';
 import { createLimiter } from '../chat/rateLimit.js';
 import { config } from '../config.js';
+import { clientIp, trustProxyHops } from '../common/trustProxy.js';
 import { HttpError } from '../errors.js';
 import { parseSince } from '../matches/since.js';
 import { matchExists } from '../matches/repository.js';
@@ -39,8 +40,7 @@ export function attachWs(server: http.Server, opts: WsOpts = {}): void {
   server.on('upgrade', async (req, socket, head) => {
     const url = new URL(req.url ?? '/', 'http://x');
     if (url.pathname !== '/ws') return void socket.destroy();
-    // same rule as express 'trust proxy' 1: rightmost forwarded hop, else the peer
-    const ip = String(req.headers['x-forwarded-for'] ?? '').split(',').pop()!.trim() || req.socket.remoteAddress || '';
+    const ip = clientIp(req.headers['x-forwarded-for'] as string | undefined, req.socket.remoteAddress, trustProxyHops()); // same rule as express 'trust proxy'
     const n = perIp.get(ip) ?? 0;
     if (n >= maxPerIp) return void refuse(socket, '429 Too Many Requests');
     perIp.set(ip, n + 1); // reserved before the awaits below, so a burst cannot overshoot the cap

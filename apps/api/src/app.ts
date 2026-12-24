@@ -9,12 +9,13 @@ import { chatRoutes } from './chat/routes.js';
 import { limit } from './chat/rateLimit.js';
 import { predictionRoutes } from './predictions/routes.js';
 import { newsRoutes } from './news/routes.js';
+import { trustProxyHops } from './common/trustProxy.js';
 import { matchRoutes } from './matches/routes.js';
 
 export function buildApp(deps: Deps & { container?: Container } = {}): Express {
   const c = deps.container ?? buildContainer(deps);
   const app = express();
-  app.set('trust proxy', 1); // behind one reverse proxy: req.ip is the real client
+  app.set('trust proxy', trustProxyHops()); // default 1 reverse proxy: req.ip is the real client
   app.disable('x-powered-by');
   app.use((q, r, next) => {
     r.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY' });

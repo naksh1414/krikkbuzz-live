@@ -1,0 +1,36 @@
+{
+	auto_https off # Render terminates TLS
+	admin off
+	servers {
+		# Render's edge is the only way in, so trust its X-Forwarded-For; the api then skips TRUST_PROXY_HOPS entries
+		trusted_proxies static 0.0.0.0/0 ::/0
+		timeouts {
+			idle 2h
+		}
+	}
+}
+
+:{$PORT} {
+	encode zstd gzip
+
+	# flush_interval -1: no buffering, so the live feed and websocket frames go out at once
+	handle /api/* {
+		reverse_proxy 127.0.0.1:4000 {
+			flush_interval -1
+		}
+	}
+	handle /ws {
+		reverse_proxy 127.0.0.1:4000 {
+			flush_interval -1
+		}
+	}
+	handle /match* {
+		reverse_proxy 127.0.0.1:3001
+	}
+	handle /play* {
+		reverse_proxy 127.0.0.1:3002
+	}
+	handle {
+		reverse_proxy 127.0.0.1:3000
+	}
+}

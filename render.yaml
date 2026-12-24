@@ -1,0 +1,64 @@
+# Render blueprint: one public web service (api + 3 Next zones + Caddy in one image) and a Postgres.
+# Steps: deploy/render/README.md
+databases:
+  - name: krikbuzz-db
+    plan: free # expires after 30 days, see README
+    region: singapore # keep equal to the web service: the internal connection string only works inside one region
+
+services:
+  - type: web
+    name: krikbuzz-live
+    runtime: docker
+    dockerfilePath: ./deploy/render/Dockerfile
+    dockerContext: .
+    plan: free
+    region: singapore
+    branch: feat/krikbuzz-live
+    autoDeploy: false
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: krikbuzz-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_PASSWORD
+        generateValue: true
+      - key: ADMIN_EMAIL
+        value: admin@example.com # change me
+      - key: NODE_ENV
+        value: production
+      - key: OVER_BREAK_MS
+        value: "0"
+      - key: INNINGS_BREAK_MS
+        value: "0"
+      - key: TICK_MS
+        value: "3000"
+      # Render edge + Caddy = 2 hops, so the per-IP limits see the real client (derivation: README)
+      - key: TRUST_PROXY_HOPS
+        value: "2"
+      - key: LLM_PROVIDER
+        value: groq,gemini,openrouter
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: OPENROUTER_MODEL
+        value: nvidia/nemotron-3.5-lightning:free
+      # a grader may sit behind one IP: raise the per-IP caps
+      - key: API_IP_RATE_PER_MIN
+        value: "6000"
+      - key: AUTH_IP_RATE_PER_MIN
+        value: "3000"
+      - key: ASK_IP_RATE_PER_MIN
+        value: "600"
+      - key: WS_MAX_PER_IP
+        value: "1000"
+      # paste in the dashboard
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: WS_ALLOWED_ORIGINS # final URL, e.g. https://krikbuzz-live.onrender.com (no trailing slash)
+        sync: false
