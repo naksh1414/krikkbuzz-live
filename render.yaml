@@ -38,6 +38,9 @@ services:
       # demo stays a ball per 3 s for the grader; the three extra live matches show realistic pauses
       - key: LIVE_BREAK_MS
         value: "30000"
+      # pause between a finished live match and the next; demo never pauses
+      - key: RESULT_PAUSE_MS
+        value: "30000"
       # Render edge + Caddy = 2 hops, so the per-IP limits see the real client (derivation: README)
       - key: TRUST_PROXY_HOPS
         value: "2"
