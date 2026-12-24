@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { ApiError, getChat, sendChat, useAsync, useUser, type ChatMsg } from '@krik/shared';
+import { ApiError, getChat, isPending, sendChat, useAsync, useCountdown, useUser, type ChatMsg } from '@krik/shared';
 import { Empty } from '../ui/Empty';
 
 const MAX = 300;
@@ -7,6 +7,7 @@ type Fail = { text: string; login?: boolean };
 
 function explain(e: unknown): Fail {
   if (e instanceof ApiError && e.status === 429) return { text: 'Slow down: 5 messages per 10 seconds' };
+  if (isPending(e)) return { text: 'Still sending, it will appear shortly.' };
   if (e instanceof ApiError && e.status === 422) return { text: 'That message was blocked. Please keep it friendly.' };
   if (e instanceof ApiError && e.status === 401) return { text: 'Your session ended.', login: true };
   return { text: e instanceof Error ? e.message : 'Could not send' };
@@ -20,6 +21,7 @@ export function ChatPanel({ id, live, active = true }: { id: string; live: ChatM
   const [text, setText] = useState('');
   const [error, setError] = useState<Fail | null>(null);
   const [busy, setBusy] = useState(false);
+  const [wait, startWait] = useCountdown();
   const log = useRef<HTMLUListElement>(null);
   const stick = useRef(true); // follow new messages unless the reader scrolled up
   const msgs = useMemo(() => {
@@ -32,9 +34,12 @@ export function ChatPanel({ id, live, active = true }: { id: string; live: ChatM
   async function submit(e: FormEvent) {
     e.preventDefault();
     const t = text.trim();
-    if (!t || busy) return;
+    if (!t || busy || wait) return;
     setBusy(true); setError(null);
-    try { await sendChat(id, t); setText(''); stick.current = true; } catch (err) { setError(explain(err)); }
+    try { await sendChat(id, t); setText(''); stick.current = true; } catch (err) {
+      if (err instanceof ApiError && err.status === 429 && err.retryAfterSec) startWait(err.retryAfterSec);
+      setError(explain(err));
+    }
     setBusy(false);
   }
 
@@ -62,7 +67,7 @@ export function ChatPanel({ id, live, active = true }: { id: string; live: ChatM
           <div className="row-input">
             <label htmlFor="chat-text" className="sr-only">Message</label>
             <input id="chat-text" value={text} onChange={(e) => setText(e.target.value)} maxLength={MAX} autoComplete="off" placeholder="Say something" />
-            <button className="btn" type="submit" disabled={busy || !text.trim()}>Send</button>
+            <button className="btn" type="submit" disabled={busy || wait > 0 || !text.trim()} aria-busy={busy}>{wait ? `Try again in ${wait}s` : 'Send'}</button>
           </div>
           <p className="hint num" aria-live="off">{text.length}/{MAX}</p>
         </form>

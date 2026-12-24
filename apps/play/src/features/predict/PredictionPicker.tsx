@@ -1,11 +1,13 @@
 'use client';
 import { useEffect, useState, type FormEvent } from 'react';
-import { ApiError, predict, useUser, type Ball, type Bucket, type Prediction } from '@krik/shared';
+import { ApiError, isPending, predict, useCountdown, useUser, type Ball, type Bucket, type Prediction } from '@krik/shared';
 import type { Target } from './nextOver';
 
 const BUCKETS: Bucket[] = ['0-5', '6-10', '11+'];
 
 function explain(e: unknown): string {
+  if (isPending(e)) return 'Still saving your prediction, check back in a moment.';
+  if (e instanceof ApiError && e.status === 429) return 'Too many attempts. Please wait.';
   if (e instanceof ApiError && e.status === 409) return 'You already predicted this over. One prediction per over.';
   if (e instanceof ApiError && e.status === 423) return 'Over in progress, predictions closed.';
   if (e instanceof ApiError && e.status === 401) return 'Log in to predict.';
@@ -23,6 +25,7 @@ export function PredictionPicker({ id, target, balls, onSaved }: { id: string; t
   const [dup, setDup] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [wait, startWait] = useCountdown();
   const [here, setHere] = useState('');
   useEffect(() => setHere(location.pathname + location.search), []); // client only; AuthForm accepts same-origin paths
   const key = target ? `${target.innings}-${target.over}` : '';
@@ -30,7 +33,7 @@ export function PredictionPicker({ id, target, balls, onSaved }: { id: string; t
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!target) return;
+    if (!target || busy) return;
     const bucket = new FormData(e.currentTarget).get('bucket') as Bucket | null;
     if (!bucket) { setError('Pick a range first.'); return; }
     setBusy(true); setError(null);
@@ -40,7 +43,8 @@ export function PredictionPicker({ id, target, balls, onSaved }: { id: string; t
       onSaved({ innings: target.innings, over: target.over, bucket });
     } catch (err) {
       if (err instanceof ApiError && err.status === 423) setLocked(true);
-      if (err instanceof ApiError && err.status === 409) setDup(true);
+      if (err instanceof ApiError && err.status === 409 && !isPending(err)) setDup(true);
+      if (err instanceof ApiError && err.status === 429 && err.retryAfterSec) startWait(err.retryAfterSec);
       setError(explain(err));
     }
     setBusy(false);
@@ -51,7 +55,7 @@ export function PredictionPicker({ id, target, balls, onSaved }: { id: string; t
   const shown = bowled >= 6 ? 6 : bowled;
 
   if (!target) return <section className="card"><div className="empty"><strong>Waiting for the match to start</strong><span>Predictions open with the first ball.</span></div></section>;
-  const disabled = locked || dup || done !== null || busy || !user;
+  const disabled = locked || dup || done !== null || busy || wait > 0 || !user;
   return (
     <form className="card stack" onSubmit={submit}>
       <div className="row-between">
@@ -79,7 +83,7 @@ export function PredictionPicker({ id, target, balls, onSaved }: { id: string; t
       {locked && <p role="status" className="alert warn row"><Lock /> Over in progress, predictions closed.</p>}
       {done && <p role="status" className="alert success">Locked in: {done} runs in over {target.over + 1}. Good luck!</p>}
       {error && !locked && <p role="alert" className="alert error">{error}</p>}
-      <button className="btn block" type="submit" disabled={disabled}>{busy ? 'Saving...' : done ? 'Prediction saved' : 'Lock in prediction'}</button>
+      <button className="btn block" type="submit" disabled={disabled} aria-busy={busy}>{busy ? 'Saving...' : done ? 'Prediction saved' : wait ? `Try again in ${wait}s` : 'Lock in prediction'}</button>
     </form>
   );
 }
