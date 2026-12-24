@@ -8,3 +8,4 @@ export * from './cooldown';
 export * from './Nav';
 export * from './ErrorBoundary';
 export * from './scorecard';
+export * from './predict';
