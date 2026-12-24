@@ -60,7 +60,7 @@ describe('completed matches', () => {
   it('list: live first, then newest; innings summary', async () => {
     const { matches } = (await request(app).get('/api/matches')).body;
     expect(matches[0]).toMatchObject({ id: 'demo', status: 'live', result: null });
-    const done = matches.slice(1);
+    const done = matches.filter((m: any) => m.status !== 'live');
     expect(done).toHaveLength(5);
     const t = done.map((m: any) => Date.parse(m.startedAt));
     expect(t).toEqual([...t].sort((a, b) => b - a));

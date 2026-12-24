@@ -36,10 +36,10 @@ export function createSimulator(
   };
 }
 
-export type Breaks = { out?: Broadcaster; overBreakMs?: number; inningsBreakMs?: number };
+export type Breaks = { out?: Broadcaster; overBreakMs?: number; inningsBreakMs?: number; firstMs?: number }; // firstMs: phase of the first tick
 
 // shortcut: a restart never waits out a break (balls carry no timestamp); add created_at to resume mid-break
-export function startSimulator(matchId: 'demo', tickMs: number, sim: Simulator = createSimulator(matchId), o: Breaks = {}): { stop(): void } {
+export function startSimulator(matchId: string, tickMs: number, sim: Simulator = createSimulator(matchId), o: Breaks = {}): { stop(): void } {
   const overMs = o.overBreakMs ?? 0, inningsMs = o.inningsBreakMs ?? overMs;
   let stopped = false;
   let last: Ball | null = null;
@@ -68,6 +68,6 @@ export function startSimulator(matchId: 'demo', tickMs: number, sim: Simulator =
     } catch (e) { console.error('sim tick failed', e); }
     if (!stopped) t = setTimeout(tick, wait);
   };
-  t = setTimeout(tick, tickMs);
+  t = setTimeout(tick, o.firstMs ?? tickMs);
   return { stop() { stopped = true; clearTimeout(t); ballEvents.off('ball', onBall); } };
 }

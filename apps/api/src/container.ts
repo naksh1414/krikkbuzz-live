@@ -7,7 +7,7 @@ import { ChatService } from './chat/service.js';
 import { config } from './config.js';
 import { createLimiter, type Limiter } from './chat/rateLimit.js';
 import { startIdempotencyCleanup } from './common/idempotency.js';
-import type { Broadcaster } from './ports.js';
+import type { Broadcaster, Rng } from './ports.js';
 import { startPredictions } from './predictions/service.js';
 import { Hub } from './realtime/hub.js';
 import { sampleNews } from './news/repository.js';
@@ -27,7 +27,7 @@ export type Container = {
   predictLimiter: Limiter;
   simulateLimiter: Limiter;
   apiIpLimiter: Limiter;
-  simulator(matchId: string): Simulator;
+  simulator(matchId: string, rng?: Rng): Simulator; // rng only used on first call per match
   /** register ball-event listeners; returns stop */
   start(): () => void;
 };
@@ -53,9 +53,9 @@ export function buildContainer(deps: Deps = {}): Container {
       const stops = [startPredictions(out), startCommentary(llm, out), startSummaries(llm, out), startOverSummaries(llm, out), startIdempotencyCleanup()];
       return () => stops.forEach((s) => s());
     },
-    simulator(id) {
+    simulator(id, rng) {
       let s = sims.get(id);
-      if (!s) sims.set(id, (s = createSimulator(id)));
+      if (!s) sims.set(id, (s = createSimulator(id, rng)));
       return s;
     },
   };

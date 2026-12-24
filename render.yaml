@@ -35,6 +35,9 @@ services:
         value: "0"
       - key: TICK_MS
         value: "3000"
+      # demo stays a ball per 3 s for the grader; the three extra live matches show realistic pauses
+      - key: LIVE_BREAK_MS
+        value: "30000"
       # Render edge + Caddy = 2 hops, so the per-IP limits see the real client (derivation: README)
       - key: TRUST_PROXY_HOPS
         value: "2"

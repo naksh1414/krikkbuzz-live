@@ -54,13 +54,13 @@ export function templateOverSummary(d: OverData): string {
   return `${head} ${hits ? `${hits}; ` : ''}${tail}`;
 }
 
-async function generate(llm: LLMProvider, d: OverData, timeoutMs: number): Promise<{ text: string; source: 'ai' | 'template' }> {
+async function generate(llm: LLMProvider, d: OverData, timeoutMs: number, matchId: string): Promise<{ text: string; source: 'ai' | 'template' }> {
   const fallback = { text: templateOverSummary(d), source: 'template' as const };
   const shown = { ...d, over: d.over + 1 }; // prose uses 1-based overs
   let timer: NodeJS.Timeout | undefined;
   try {
     const raw = await Promise.race([
-      llm.complete({ system: SYSTEM, user: JSON.stringify(shown), timeoutMs, priority: 'summary' }),
+      llm.complete({ system: SYSTEM, user: JSON.stringify(shown), timeoutMs, priority: matchId === 'demo' ? 'summary' : 'live' }),
       new Promise<never>((_, rej) => { timer = setTimeout(() => rej(new Error('llm timeout')), timeoutMs); }),
     ]);
     const text = raw.trim().replace(/\s+/g, ' ');
@@ -84,7 +84,7 @@ export async function summariseOver(llm: LLMProvider, out: Broadcaster | undefin
   const balls = await ballsOfInnings(matchId, cycle, innings);
   if (!balls.some((b) => b.over === over)) return; // empty over: nothing to say
   const d = overData(balls, over, await teamOf(matchId, innings));
-  const { text, source } = await generate(llm, d, timeoutMs);
+  const { text, source } = await generate(llm, d, timeoutMs, matchId);
   const ins = await pool.query(
     `INSERT INTO over_summaries (match_id, cycle, innings, over, text, source, runs, wickets, score_runs, score_wickets, score_overs)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) ON CONFLICT DO NOTHING`,

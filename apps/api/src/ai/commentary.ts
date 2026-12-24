@@ -27,7 +27,7 @@ async function generate(llm: LLMProvider, b: Ball, timeoutMs: number): Promise<s
   let timer: NodeJS.Timeout | undefined;
   try {
     const text = await Promise.race([
-      llm.complete({ system: SYSTEM, user: JSON.stringify(row(b)), timeoutMs, priority: 'commentary' }),
+      llm.complete({ system: SYSTEM, user: JSON.stringify(row(b)), timeoutMs, priority: b.matchId === 'demo' ? 'commentary' : 'live' }),
       new Promise<never>((_, rej) => { timer = setTimeout(() => rej(new Error('llm timeout')), timeoutMs); }),
     ]);
     const t = text.trim().replace(/\s+/g, ' ');

@@ -1,12 +1,12 @@
 import type { LLMProvider } from './provider.js';
 
-export type Priority = 'ask' | 'moderation' | 'commentary' | 'summary';
+export type Priority = 'ask' | 'moderation' | 'commentary' | 'summary' | 'live';
 export class LlmBudgetError extends Error {
   constructor(public reason: 'minute' | 'day' | 'circuit') { super(`llm budget: ${reason}`); }
 }
 
 // a priority may only spend while MORE than this share of the window is still free; ask gets the last of it
-const KEEP_FREE: Record<Priority, number> = { ask: 0, summary: 0.4, moderation: 0.4, commentary: 0.5 };
+const KEEP_FREE: Record<Priority, number> = { ask: 0, summary: 0.4, moderation: 0.4, commentary: 0.5, live: 0.7 }; // live = extra matches: only while >70% is free
 const MIN = 60_000, DAY = 86_400_000;
 
 type Opts = { rpm?: number; rpd?: number; now?: () => number };

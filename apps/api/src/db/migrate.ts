@@ -7,6 +7,7 @@ import { inferNonStrikers } from '../sim/outcomes.js';
 import { highlightsFromBalls } from '../ai/summary.js';
 import { overData, templateOverSummary } from '../ai/overSummary.js';
 import type { Ball } from '../matches/types.js';
+import { LIVE } from '../sim/live.js';
 import { LEGACY, squad, teamCode } from '../sim/squads.js';
 
 const schema = readFileSync(new URL('./schema.sql', import.meta.url), 'utf8');
@@ -118,6 +119,13 @@ export async function migrate(): Promise<void> {
   await pool.query(
     "UPDATE matches SET team_a='India', team_b='Australia', team_a_code='IND', team_b_code='AUS', squad_from_cycle=(SELECT COALESCE(MAX(cycle)+1,0) FROM balls WHERE match_id='demo') WHERE id='demo' AND squad_from_cycle IS NULL");
   await seedSquads(pool, 'demo', 'India', 'Australia');
+  for (const l of LIVE) { // never touches balls; a row already there is left alone
+    await pool.query(
+      `INSERT INTO matches (id, title, status, started_at, team_a, team_b, team_a_code, team_b_code, squad_from_cycle)
+       VALUES ($1,$2,'live', now() - make_interval(mins => $3), $4,$5,$6,$7, 0) ON CONFLICT DO NOTHING`,
+      [l.id, l.title, l.minsAgo, l.a, l.b, teamCode(l.a), teamCode(l.b)]);
+    await seedSquads(pool, l.id, l.a, l.b);
+  }
   await seedPast();
   await backfillNonStrikers();
   if (!(await pool.query('SELECT 1 FROM news_items LIMIT 1')).rowCount) {

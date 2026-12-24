@@ -21,7 +21,7 @@ export function matchRoutes(c: Pick<Container, 'simulator' | 'simulateLimiter'>)
     const { rows } = await pool.query(
       `SELECT id, title, status, result, started_at AS "startedAt",
               team_a AS "teamA", team_b AS "teamB", team_a_code AS "teamACode", team_b_code AS "teamBCode" FROM matches
-       ORDER BY (status='live') DESC, started_at DESC NULLS LAST, id`);
+       ORDER BY (status='live') DESC, (id='demo') DESC, started_at DESC NULLS LAST, id`);
     // shortcut: score = latest innings of latest cycle, computed per request; cache if match list grows
     const matches = await Promise.all(rows.map(async (m) => {
       const all = await ballsSince(m.id, 0);
