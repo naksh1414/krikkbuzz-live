@@ -76,9 +76,9 @@ Open http://localhost:3000. Without any AI key the app still runs and uses templ
 | Role | Email | Password |
 | --- | --- | --- |
 | Fan | any new address, use Sign up on the site | choose one (8+ characters) |
-| Admin | `ADMIN_EMAIL` | `ADMIN_PASSWORD` |
+| Admin | `admin@krikbuzz.live` | `dWbfEdaFGxGK6Uie` |
 
-The admin account is created from the `ADMIN_EMAIL` and `ADMIN_PASSWORD` environment variables on first boot. The admin can call `POST /api/matches/:id/simulate`; fans get 403.
+These are demo credentials for this assessment deployment only. The admin account is created from the `ADMIN_EMAIL` and `ADMIN_PASSWORD` environment variables on first boot (an existing email is never changed). The admin can call `POST /api/matches/:id/simulate`; fans get 403.
 
 ## Feature status
 
