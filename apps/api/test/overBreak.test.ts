@@ -46,4 +46,20 @@ describe('over break', () => {
     await vi.advanceTimersByTimeAsync(100);
     expect(sent[0]).toMatchObject({ over: 19, durationMs: 7000 });
   });
+  it('match end waits the result pause (reason match_end); zero pause bowls on the next tick', async () => {
+    const endSim = { run: async () => { ballEvents.emit('ball', balls[runs++]); return { inserted: 1, lastSeq: runs, ended: runs === 1 ? {} as never : undefined }; } };
+    balls = [script(15, 3, { innings: 2 }), script(0, 1, { cycle: 1 })];
+    stop = startSimulator('demo', 100, endSim, { out, overBreakMs: 5000, resultBreakMs: 9000 }).stop;
+    await vi.advanceTimersByTimeAsync(100);
+    expect(sent).toEqual([expect.objectContaining({ type: 'over_break', over: 15, durationMs: 9000, reason: 'match_end' })]);
+    await vi.advanceTimersByTimeAsync(8900);
+    expect(runs).toBe(1);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(runs).toBe(2);
+    stop(); runs = 0; sent.length = 0;
+    stop = startSimulator('demo', 100, endSim, { out, overBreakMs: 0 }).stop;
+    await vi.advanceTimersByTimeAsync(200);
+    expect(runs).toBe(2);
+    expect(sent).toHaveLength(0);
+  });
 });

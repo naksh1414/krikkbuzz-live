@@ -54,3 +54,8 @@ export async function ballsOfInnings(matchId: string, cycle: number, innings: nu
     `SELECT ${COLS} FROM balls WHERE match_id=$1 AND cycle=$2 AND innings=$3 ORDER BY seq`, [matchId, cycle, innings]);
   return rows;
 }
+
+export async function ballsOfCycle(matchId: string, cycle: number): Promise<Ball[]> {
+  const { rows } = await pool.query(`SELECT ${COLS} FROM balls WHERE match_id=$1 AND cycle=$2 ORDER BY seq`, [matchId, cycle]);
+  return rows;
+}

@@ -16,6 +16,7 @@ const TEAMS: Record<string, { code: string; captain: number; names: string[] }> 
   'Sri Lanka': { code: 'SRI', captain: 3, names: ['Dilan Perera', 'Kasun Wickrama', 'Nuwan Gunasekara', 'Sanjaya Dias', 'Tharindu Madushan', 'Ravindu Senanayake', 'Chamod Jayawardene', 'Lahiru Ekanayake', 'Pasindu Rathnayake', 'Isuru Kodikara', 'Dhanuka Amarasinghe'] },
 };
 
+export const NATIONS = Object.keys(TEAMS);
 export const teamCode = (team: string): string => TEAMS[team]!.code;
 
 export const squad = (team: string): Player[] =>

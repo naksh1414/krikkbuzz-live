@@ -55,7 +55,7 @@ export function buildContainer(deps: Deps = {}): Container {
     },
     simulator(id, rng) {
       let s = sims.get(id);
-      if (!s) sims.set(id, (s = createSimulator(id, rng)));
+      if (!s) sims.set(id, (s = createSimulator(id, rng, undefined, out)));
       return s;
     },
   };

@@ -54,6 +54,24 @@ export function advance(s: SimState, b: BallDraft): SimState {
   return { ...s, over, legalInOver, wickets, striker, nonStriker, next, bowler: s.bowlers[over % 5]! };
 }
 
+type Played = Pick<BallDraft, 'innings' | 'legal' | 'runsBat' | 'extras' | 'wicket'>;
+export type MatchResult = { result: string; winner: 'a' | 'b' | null };
+const tally = (bs: Played[], i: 1 | 2) => {
+  const inn = bs.filter((b) => b.innings === i);
+  const legal = inn.filter((b) => b.legal).length, wickets = inn.filter((b) => b.wicket).length;
+  return { runs: inn.reduce((n, b) => n + b.runsBat + b.extras, 0), wickets, legal, done: wickets >= 10 || legal >= OVERS * 6 };
+};
+
+export const inningsDone = (cycleBalls: Played[], i: 1 | 2): boolean => tally(cycleBalls, i).done;
+
+// balls of one cycle; null while the match is still on. Team a bats first.
+export function matchResult(cycleBalls: Played[], teamA: string, teamB: string): MatchResult | null {
+  const [one, two] = [tally(cycleBalls, 1), tally(cycleBalls, 2)];
+  if (two.runs > one.runs) return { result: `${teamB} won by ${10 - two.wickets} wickets (${OVERS * 6 - two.legal} balls left)`, winner: 'b' };
+  if (!one.done || !two.done) return null;
+  return two.runs === one.runs ? { result: 'Match tied', winner: null } : { result: `${teamA} won by ${one.runs - two.runs} runs`, winner: 'a' };
+}
+
 // state to continue from after `last` (null = fresh); wickets = wickets in last.innings including last
 export function resumeState(last: BallDraft | null, wickets: number, teamsOf: TeamsOf = legacyOnly): SimState {
   if (!last) return initialState(0, 1, teamsOf);

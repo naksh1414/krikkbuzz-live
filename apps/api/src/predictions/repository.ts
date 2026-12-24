@@ -1,12 +1,12 @@
 import { pool } from '../db/pool.js';
-import type { Bucket } from './scoring.js';
+import { targetCycle, type Bucket } from './scoring.js';
 
 export type Prediction = { matchId: string; cycle: number; innings: 1 | 2; over: number; bucket: Bucket; points: number | null };
 export type LeaderRow = { userId: number; name: string; points: number };
 export type InsertResult = 'ok' | 'locked' | 'duplicate' | 'no_match';
 
 export async function insertPrediction(
-  userId: number, matchId: string, innings: number, over: number, bucket: Bucket,
+  userId: number, matchId: string, innings: 1 | 2, over: number, bucket: Bucket,
 ): Promise<{ result: InsertResult; prediction?: Prediction }> {
   const c = await pool.connect();
   try {
@@ -15,17 +15,18 @@ export async function insertPrediction(
     // lock check runs, and the next statement takes a fresh snapshot that sees it
     const m = await c.query('SELECT 1 FROM matches WHERE id=$1 FOR SHARE', [matchId]);
     if (!m.rowCount) { await c.query('ROLLBACK'); return { result: 'no_match' }; }
+    const cur = await c.query(
+      `SELECT cycle, innings, over, legal, runs_bat AS "runsBat", extras, wicket FROM balls
+       WHERE match_id=$1 AND cycle=(SELECT cycle FROM balls WHERE match_id=$1 ORDER BY seq DESC LIMIT 1) ORDER BY seq`, [matchId]);
+    const cycle = targetCycle(cur.rows, innings, over);
+    if (cycle === null) { await c.query('ROLLBACK'); return { result: 'locked' }; }
     const r = await c.query(
-      `WITH cur AS (SELECT COALESCE(MAX(cycle),0) AS cycle FROM balls WHERE match_id=$2)
-       INSERT INTO predictions (user_id, match_id, cycle, innings, over, bucket)
-       SELECT $1, $2, cur.cycle, $3, $4, $5 FROM cur
-       WHERE NOT EXISTS (SELECT 1 FROM balls b WHERE b.match_id=$2 AND b.cycle=cur.cycle
-         AND (b.innings, b.over) >= ($3::int, $4::int)) -- started or past
+      `INSERT INTO predictions (user_id, match_id, cycle, innings, over, bucket) VALUES ($1,$2,$3,$4,$5,$6)
        RETURNING match_id AS "matchId", cycle, innings, over, bucket, points`,
-      [userId, matchId, innings, over, bucket],
+      [userId, matchId, cycle, innings, over, bucket],
     );
     await c.query('COMMIT');
-    return r.rowCount ? { result: 'ok', prediction: r.rows[0] } : { result: 'locked' };
+    return { result: 'ok', prediction: r.rows[0] };
   } catch (e) {
     await c.query('ROLLBACK').catch(() => {});
     if ((e as { code?: string }).code === '23505') return { result: 'duplicate' };
@@ -55,6 +56,14 @@ export async function writePoints(matchId: string, cycle: number, innings: numbe
      FROM unnest($5::int[], $6::int[]) AS v(uid, pts)
      WHERE p.user_id=v.uid AND p.match_id=$1 AND p.cycle=$2 AND p.innings=$3 AND p.over=$4 AND p.points IS NULL`,
     [matchId, cycle, innings, over, rows.map((r) => r.userId), rows.map((r) => r.points)]);
+}
+
+// overs of a cycle that still hold unsettled predictions, and whether any ball was bowled in them
+export async function unsettledOvers(matchId: string, cycle: number): Promise<{ innings: number; over: number; bowled: boolean }[]> {
+  const r = await pool.query(
+    `SELECT DISTINCT p.innings, p.over, EXISTS (SELECT 1 FROM balls b WHERE b.match_id=p.match_id AND b.cycle=p.cycle AND b.innings=p.innings AND b.over=p.over) AS bowled
+     FROM predictions p WHERE p.match_id=$1 AND p.cycle=$2 AND p.points IS NULL ORDER BY 1, 2`, [matchId, cycle]);
+  return r.rows;
 }
 
 export async function leaderboard(matchId: string): Promise<LeaderRow[]> {

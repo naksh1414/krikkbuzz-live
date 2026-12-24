@@ -17,7 +17,7 @@ export async function startLive(c: Container): Promise<() => void> {
     const sim = c.simulator(l.id, createSeededRng(l.seed + Date.now()));
     if (!(await latestState(l.id))) await sim.run(l.warm);
     // ticks a quarter period apart, never in the same millisecond as demo (phase 0)
-    stops.push(startSimulator(l.id, config.tickMs, sim, { out: c.hub, overBreakMs: config.liveBreakMs, firstMs: config.tickMs * (1 + (i + 1) / 4) }).stop);
+    stops.push(startSimulator(l.id, config.tickMs, sim, { out: c.hub, overBreakMs: config.liveBreakMs, resultBreakMs: config.resultPauseMs, firstMs: config.tickMs * (1 + (i + 1) / 4) }).stop);
   }
   return () => stops.forEach((s) => s());
 }

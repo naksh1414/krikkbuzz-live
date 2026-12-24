@@ -22,6 +22,8 @@ export const config = {
   inningsBreakMs: Number(process.env.INNINGS_BREAK_MS ?? process.env.OVER_BREAK_MS ?? 30000),
   // the extra live matches only; demo keeps OVER_BREAK_MS so it stays a ball per TICK_MS
   liveBreakMs: Number(process.env.LIVE_BREAK_MS ?? 30000),
+  // pause between a finished live match and the next one; demo never pauses
+  resultPauseMs: Number(process.env.RESULT_PAUSE_MS ?? process.env.LIVE_BREAK_MS ?? 30000),
   authIpRatePerMin: Number(process.env.AUTH_IP_RATE_PER_MIN ?? 600),
   // generous per-IP limits: many real users can share one NAT or proxy address
   askRatePerMin: Number(process.env.ASK_RATE_PER_MIN ?? 6),
