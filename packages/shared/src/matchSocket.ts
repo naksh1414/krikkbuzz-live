@@ -1,4 +1,4 @@
-import type { Ball, ChatMsg, MatchState, Row, SocketStatus } from './types';
+import type { Ball, ChatMsg, MatchEnd, MatchState, OverBreak, Row, SocketStatus } from './types';
 
 type WsLike = {
   onopen: (() => void) | null;
@@ -11,7 +11,9 @@ type Frame =
   | ({ type: 'ball' } & Ball)
   | { type: 'commentary'; seq: number; text: string }
   | ({ type: 'chat' } & ChatMsg)
-  | { type: 'leaderboard'; rows: Row[] };
+  | { type: 'leaderboard'; rows: Row[] }
+  | ({ type: 'over_break' } & OverBreak)
+  | ({ type: 'match_end' } & Omit<MatchEnd, 'at'>);
 
 const MIN_MS = 500;
 const MAX_MS = 15_000;
@@ -78,6 +80,12 @@ export class MatchSocket {
       this._state = { ...s, chat: [...s.chat, msg] };
     } else if (f.type === 'leaderboard') {
       this._state = { ...s, leaderboard: f.rows };
+    } else if (f.type === 'over_break') {
+      const { type: _t, ...brk } = f;
+      this._state = { ...s, brk };
+    } else if (f.type === 'match_end') {
+      const { type: _t, ...end } = f;
+      this._state = { ...s, end: { ...end, at: Date.now() } };
     } else return;
     this.opts.onChange();
   }

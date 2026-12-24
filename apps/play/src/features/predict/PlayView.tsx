@@ -1,13 +1,12 @@
 'use client';
-import { currentScorecard, getMatches, useAsync, useMatchSocket, useUser } from '@krik/shared';
+import { currentScorecard, getMatches, nextTarget, useAsync, useMatchSocket, useUser } from '@krik/shared';
 import { Leaderboard } from '../board/Leaderboard';
 import { History } from './History';
 import { PredictionPicker } from './PredictionPicker';
-import { nextOver } from './nextOver';
 import { useHistory } from './history';
 
 export function PlayView({ id }: { id: string }) {
-  const { balls, leaderboard, status } = useMatchSocket(id);
+  const { balls, leaderboard, status, brk } = useMatchSocket(id);
   const user = useUser();
   const [mine, add] = useHistory(id, user?.id);
   const { data: matches } = useAsync(() => getMatches(), []);
@@ -38,7 +37,7 @@ export function PlayView({ id }: { id: string }) {
           </section>
         ) : (
           <div className="stack">
-            <PredictionPicker id={id} balls={balls} target={nextOver(balls)} onSaved={add} />
+            <PredictionPicker id={id} balls={balls} target={nextTarget(balls)} brk={brk ?? null} onSaved={add} />
             <History list={mine} balls={balls} />
           </div>
         )}

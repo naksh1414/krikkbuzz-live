@@ -17,10 +17,15 @@ export type MatchSummary = {
 };
 export type ChatMsg = { id: number; user: { id: number; name: string }; text: string; at: string };
 export type Row = { userId: number; name: string; points: number };
-export type Prediction = { id?: number; innings: 1 | 2; over: number; bucket: Bucket };
+export type Prediction = { id?: number; cycle?: number; innings: 1 | 2; over: number; bucket: Bucket }; // cycle: the match on a live id it belongs to
 export type SocketStatus = 'connecting' | 'live' | 'reconnecting';
+/** reason 'match_end': the result pause before the next match on this id */
+export type OverBreak = { cycle: number; innings: number; over: number; until: string; durationMs: number; reason?: 'match_end' };
+/** at: client time it arrived */
+export type MatchEnd = { matchId: string; cycle: number; result: string; winner: 'a' | 'b' | null; archivedId: string; at: number };
 export type MatchState = {
   balls: Ball[]; commentary: Record<number, string>; chat: ChatMsg[]; leaderboard: Row[];
+  brk?: OverBreak | null; end?: MatchEnd | null;
 };
 
 export type NewsItem = { id: number | string; title: string; summary: string; url: string; source: string; publishedAt: string };

@@ -10,8 +10,8 @@ export function History({ list, balls }: { list: Prediction[]; balls: Ball[] }) 
         {list.slice(0, 5).map((p) => {
           const r = result(p, balls);
           return (
-            <li key={`${p.innings}-${p.over}`}>
-              <span>Over {p.over + 1} <span className="muted">· {p.bucket} runs</span></span>
+            <li key={`${p.cycle}-${p.innings}-${p.over}`}>
+              <span>Innings {p.innings}, over {p.over + 1} <span className="muted">· {p.bucket} runs</span></span>
               <span className={r === null ? 'chip neutral' : r ? 'chip success' : 'chip warn'}>{r === null ? 'Pending' : r ? `+${r}` : '0'}</span>
             </li>
           );

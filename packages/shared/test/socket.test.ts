@@ -26,6 +26,15 @@ beforeEach(() => { FakeWs.all = []; vi.useFakeTimers(); });
 afterEach(() => vi.useRealTimers());
 
 describe('MatchSocket', () => {
+  it('keeps the latest over_break and match_end', () => {
+    vi.setSystemTime(1000);
+    const s = make(); s.start(); const w = FakeWs.all[0]!; w.open();
+    expect(s.state().end).toBeUndefined();
+    w.send({ type: 'over_break', matchId: 'demo', cycle: 0, innings: 2, over: 15, until: 'x', durationMs: 5, reason: 'match_end' });
+    w.send({ type: 'match_end', matchId: 'demo', cycle: 0, result: 'India won by 5 runs', winner: 'a', archivedId: 'demo-c0' });
+    expect(s.state().brk).toEqual({ matchId: 'demo', cycle: 0, innings: 2, over: 15, until: 'x', durationMs: 5, reason: 'match_end' });
+    expect(s.state().end).toEqual({ matchId: 'demo', cycle: 0, result: 'India won by 5 runs', winner: 'a', archivedId: 'demo-c0', at: 1000 });
+  });
   it('ignores duplicate seq', () => {
     const s = make(); s.start(); const w = FakeWs.all[0]!; w.open();
     w.send({ type: 'ball', ...ball(1) }); w.send({ type: 'ball', ...ball(1) });
