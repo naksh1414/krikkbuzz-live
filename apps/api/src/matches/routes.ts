@@ -2,6 +2,8 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { pool } from '../db/pool.js';
 import { requireAuth, requireRole } from '../auth/middleware.js';
+import { limit } from '../chat/rateLimit.js';
+import { idempotent } from '../common/idempotency.js';
 import type { Container } from '../container.js';
 import { HttpError, notFound } from '../errors.js';
 import { ballsSince } from './ballStore.js';
@@ -12,7 +14,7 @@ import { matchDetail, matchScorecard } from './service.js';
 
 const simBody = z.object({ balls: z.number().int().min(1).max(120).default(6) });
 
-export function matchRoutes(c: Pick<Container, 'simulator'>): Router {
+export function matchRoutes(c: Pick<Container, 'simulator' | 'simulateLimiter'>): Router {
   const router = Router();
 
   router.get('/', async (_q, r) => {
@@ -54,7 +56,7 @@ export function matchRoutes(c: Pick<Container, 'simulator'>): Router {
     r.json({ balls: await ballsSince(id, parseSince(q.query.since)) });
   });
 
-  router.post('/:id/simulate', requireAuth, requireRole('admin'), async (q, r) => {
+  router.post('/:id/simulate', requireAuth, requireRole('admin'), idempotent, limit(c.simulateLimiter, (q) => `sim:${q.user!.id}`), async (q, r) => {
     const id = String(q.params.id);
     const { balls } = simBody.parse(q.body ?? {});
     if (!(await matchExists(id))) throw notFound();

@@ -2,7 +2,7 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { pool } from '../db/pool.js';
-import type { Limiter } from '../chat/rateLimit.js';
+import { limit, type Limiter } from '../chat/rateLimit.js';
 import { noNul, text } from '../http.js';
 import { signToken } from './jwt.js';
 
@@ -19,10 +19,10 @@ const dummyHash = bcrypt.hashSync('dummy-password', 10);
 export function authRoutes(limiter: Limiter, ipLimiter: Limiter): Router {
   const authRoutes = Router();
   // 10 attempts/min per target email slows password guessing; loose per-ip backstop catches spray
-  authRoutes.use((q, r, next) => {
-    const email = String(q.body?.email ?? '').toLowerCase();
-    return limiter.allow(`auth:${email}`) && ipLimiter.allow(`authip:${q.ip}`) ? next() : void r.status(429).json({ error: 'too many attempts' });
-  });
+  authRoutes.use(
+    limit(limiter, (q) => `auth:${String(q.body?.email ?? '').toLowerCase()}`, 'too many attempts'),
+    limit(ipLimiter, (q) => `authip:${q.ip}`, 'too many attempts'),
+  );
 
   authRoutes.post('/signup', async (req, res) => {
     const p = signup.safeParse(req.body);

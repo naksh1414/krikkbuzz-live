@@ -94,3 +94,14 @@ CREATE TABLE IF NOT EXISTS over_summaries (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   PRIMARY KEY (match_id, cycle, innings, over)
 );
+CREATE TABLE IF NOT EXISTS idempotency_keys (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  key TEXT NOT NULL,
+  method TEXT NOT NULL,
+  path TEXT NOT NULL,
+  request_hash TEXT NOT NULL,
+  status_code INTEGER,
+  response JSONB,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, key)
+);

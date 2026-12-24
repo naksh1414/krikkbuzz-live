@@ -6,6 +6,7 @@ import { createLlm, type LLMProvider } from './ai/provider.js';
 import { ChatService } from './chat/service.js';
 import { config } from './config.js';
 import { createLimiter, type Limiter } from './chat/rateLimit.js';
+import { startIdempotencyCleanup } from './common/idempotency.js';
 import type { Broadcaster } from './ports.js';
 import { startPredictions } from './predictions/service.js';
 import { Hub } from './realtime/hub.js';
@@ -22,6 +23,10 @@ export type Container = {
   authLimiter: Limiter;
   authIpLimiter: Limiter;
   askLimiter: Limiter;
+  askIpLimiter: Limiter;
+  predictLimiter: Limiter;
+  simulateLimiter: Limiter;
+  apiIpLimiter: Limiter;
   simulator(matchId: string): Simulator;
   /** register ball-event listeners; returns stop */
   start(): () => void;
@@ -37,11 +42,15 @@ export function buildContainer(deps: Deps = {}): Container {
     llm,
     news: new NewsService(httpFetcher(process.env.NEWS_FEED_URL || 'https://feeds.bbci.co.uk/sport/cricket/rss.xml'), sampleNews, process.env.NEWS_FEED_NAME || 'BBC Sport'),
     chat: new ChatService(out, createLimiter(5, 10_000), llm),
-    askLimiter: createLimiter(10, 60_000),
+    askLimiter: createLimiter(config.askRatePerMin, 60_000),
+    askIpLimiter: createLimiter(config.askIpRatePerMin, 60_000),
+    predictLimiter: createLimiter(config.predictRatePerMin, 60_000),
+    simulateLimiter: createLimiter(config.simulateRatePerMin, 60_000),
+    apiIpLimiter: createLimiter(config.apiIpRatePerMin, 60_000),
     authLimiter: deps.authLimiter ?? createLimiter(10, 60_000),
     authIpLimiter: createLimiter(config.authIpRatePerMin, 60_000),
     start() {
-      const stops = [startPredictions(out), startCommentary(llm, out), startSummaries(llm, out), startOverSummaries(llm, out)];
+      const stops = [startPredictions(out), startCommentary(llm, out), startSummaries(llm, out), startOverSummaries(llm, out), startIdempotencyCleanup()];
       return () => stops.forEach((s) => s());
     },
     simulator(id) {

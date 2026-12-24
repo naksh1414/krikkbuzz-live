@@ -112,10 +112,26 @@ describe('ask', () => {
     expect((await ask(null, 'hi')).status).toBe(401);
     expect((await ask(token, 'hi', 'nope')).status).toBe(404);
   });
-  it('rate limited per user', async () => {
+  it('rate limited per user: 6/min, then 429 with Retry-After', async () => {
     reply = async () => 'REFUSE';
-    let last = 0;
-    for (let i = 0; i < 11; i++) last = (await ask(token, 'q')).status;
-    expect(last).toBe(429);
+    const codes: number[] = [];
+    let last: any;
+    for (let i = 0; i < 7; i++) codes.push((last = await ask(token, 'q')).status);
+    expect(codes).toEqual([200, 200, 200, 200, 200, 200, 429]);
+    expect(last.body).toMatchObject({ error: 'slow down', retryAfterSec: expect.any(Number) });
+    expect(Number(last.headers['retry-after'])).toBeGreaterThan(0);
+  });
+  it('single-flight: concurrent identical questions share one provider call; failures are not cached', async () => {
+    let calls = 0, go!: () => void;
+    const gate = new Promise<void>((r) => { go = r; });
+    reply = async () => { calls++; await gate; throw new Error('down'); };
+    const all = Promise.all(Array.from({ length: 5 }, () => ask(token, '  Who WON? ')));
+    await new Promise((r) => setTimeout(r, 200));
+    go();
+    expect((await all).map((r) => r.body.answer)).toEqual(Array(5).fill(BUSY));
+    expect(calls).toBe(1);
+    reply = async () => { calls++; return 'REFUSE'; };
+    await ask(token, 'who won?');
+    expect(calls).toBe(2);
   });
 });

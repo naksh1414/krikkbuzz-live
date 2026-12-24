@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuth } from '../auth/middleware.js';
+import { idempotent } from '../common/idempotency.js';
 import { HttpError, notFound } from '../errors.js';
 import { text } from '../http.js';
 import { matchEnded, matchExists } from '../matches/repository.js';
@@ -11,7 +12,7 @@ const body = z.object({ text: text(1, 300) });
 export function chatRoutes(chat: ChatService): Router {
   const router = Router();
 
-  router.post('/:id/chat', requireAuth, async (q, r) => {
+  router.post('/:id/chat', requireAuth, idempotent, async (q, r) => {
     const { text } = body.parse(q.body);
     const id = String(q.params.id);
     if (!(await matchExists(id))) throw notFound();

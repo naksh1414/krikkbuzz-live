@@ -6,6 +6,7 @@ import { authRoutes } from './auth/routes.js';
 import { buildContainer, type Container, type Deps } from './container.js';
 import { errorHandler, HttpError } from './errors.js';
 import { chatRoutes } from './chat/routes.js';
+import { limit } from './chat/rateLimit.js';
 import { predictionRoutes } from './predictions/routes.js';
 import { newsRoutes } from './news/routes.js';
 import { matchRoutes } from './matches/routes.js';
@@ -24,11 +25,12 @@ export function buildApp(deps: Deps & { container?: Container } = {}): Express {
   app.use(express.json({ limit: '10kb' }));
   app.get('/api/health', (_q, r) => { r.json({ status: 'ok' }); });
   app.get('/api/health/llm', requireAuth, requireRole('admin'), (_q, r) => { r.json(c.llm instanceof FallbackProvider ? c.llm.status() : { budget: 'none' }); });
+  app.use('/api', limit(c.apiIpLimiter, (q) => `api:${q.ip}`, 'too many requests')); // backstop; health routes above are exempt
   app.use('/api/auth', authRoutes(c.authLimiter, c.authIpLimiter));
   app.use('/api/matches', matchRoutes(c));
-  app.use('/api/matches', predictionRoutes);
+  app.use('/api/matches', predictionRoutes(c.predictLimiter));
   app.use('/api/matches', chatRoutes(c.chat));
-  app.use('/api/matches', aiRoutes(c.llm, c.askLimiter));
+  app.use('/api/matches', aiRoutes(c.llm, c.askLimiter, c.askIpLimiter));
   app.use('/api/news', newsRoutes(c.news));
   app.use('/api', () => { throw new HttpError(404, { error: 'not found' }); });
   app.use(errorHandler);

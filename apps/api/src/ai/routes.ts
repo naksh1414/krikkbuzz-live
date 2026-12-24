@@ -1,8 +1,8 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuth } from '../auth/middleware.js';
-import type { Limiter } from '../chat/rateLimit.js';
-import { HttpError, notFound } from '../errors.js';
+import { limit, type Limiter } from '../chat/rateLimit.js';
+import { notFound } from '../errors.js';
 import { text } from '../http.js';
 import { matchExists } from '../matches/repository.js';
 import { pool } from '../db/pool.js';
@@ -12,16 +12,16 @@ import type { LLMProvider } from './provider.js';
 
 const body = z.object({ question: text(1, 300) });
 
-export function aiRoutes(llm: LLMProvider, askLimiter: Limiter): Router {
+export function aiRoutes(llm: LLMProvider, askLimiter: Limiter, askIpLimiter: Limiter): Router {
   const router = Router();
-  // bursts of the same question cost one call; the promise is cached so concurrent askers share it
+  // single-flight: bursts of the same question cost one call; the promise is cached so concurrent askers share it,
+  // and a rejection reaches every waiter and is dropped from the cache
   const cache = new Map<string, { a: Promise<string>; exp: number }>();
 
-  router.post('/:id/ask', requireAuth, async (q, r) => {
+  router.post('/:id/ask', requireAuth, limit(askLimiter, (q) => `ask:${q.user!.id}`), limit(askIpLimiter, (q) => `askip:${q.ip}`), async (q, r) => {
     const { question } = body.parse(q.body);
     const id = String(q.params.id);
     if (!(await matchExists(id))) throw notFound();
-    if (!askLimiter.allow(`ask:${q.user!.id}`)) throw new HttpError(429, { error: 'slow down' });
     const seq = (await latestState(id))?.last.seq ?? 0;
     const key = `${id}|${question.toLowerCase().replace(/\s+/g, ' ').trim()}|${Math.floor(seq / 3)}`;
     let hit = cache.get(key);
