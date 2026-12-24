@@ -1,7 +1,8 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
-import { getMatches, useAsync, type MatchSummary } from '@krik/shared';
+import type { MatchSummary } from '@krik/shared';
 import { emitQ, Q_EVENT } from '@/features/nav/SearchToggle';
+import { usePolledMatches } from './usePolledMatches';
 import { filterMatches, isLive, teamCodes, teamNames, winnerIndex, type Filter } from './filter';
 
 const FILTERS: { id: Filter; label: string }[] = [{ id: 'all', label: 'All' }, { id: 'live', label: 'Live' }, { id: 'completed', label: 'Completed' }];
@@ -33,10 +34,10 @@ function Sides({ m, win = -1 }: { m: MatchSummary; win?: number }) {
   );
 }
 
-function LiveCard({ m, feature }: { m: MatchSummary; feature: boolean }) {
+function LiveCard({ m, feature, flash }: { m: MatchSummary; feature: boolean; flash: boolean }) {
   return (
     <li>
-      <article className={feature ? 'card mcard feature stack' : 'card mcard stack'}>
+      <article className={`${feature ? 'card mcard feature stack' : 'card mcard stack'}${flash ? ' score-flash' : ''}`}>
         <div className="row-between">
           <span className="live-tag"><span className="live-dot" />LIVE</span>
           <span className="muted">{m.teams ? m.title : 'Live match'}</span>
@@ -73,7 +74,7 @@ function ResultCard({ m }: { m: MatchSummary }) {
 }
 
 export function MatchList() {
-  const { data, error, loading, retry } = useAsync(getMatches, []);
+  const { data, error, stale, flash, loading, retry } = usePolledMatches();
   const [q, setQ] = useState('');
   const [f, setF] = useState<Filter>('all');
 
@@ -131,7 +132,7 @@ export function MatchList() {
             </button>
           ))}
         </div>
-        <p className="muted" role="status" aria-live="polite">{q && `"${q}": `}{shown.length} {shown.length === 1 ? 'match' : 'matches'}</p>
+        <p className="muted" role="status" aria-live="polite">{q && `"${q}": `}{shown.length} {shown.length === 1 ? 'match' : 'matches'}{stale && ' · Live scores paused, retrying'}</p>
       </div>
       {shown.length === 0 ? (
         <div className="empty">
@@ -144,7 +145,7 @@ export function MatchList() {
           {live.length > 0 && (
             <section className="stack" aria-labelledby="live-h">
               <h2 id="live-h">Live now</h2>
-              <ul className="list grid3">{live.map((m, k) => <LiveCard key={m.id} m={m} feature={k === 0} />)}</ul>
+              <ul className="list grid3">{live.map((m, k) => <LiveCard key={m.id} m={m} feature={k === 0} flash={flash.has(m.id)} />)}</ul>
             </section>
           )}
           {past.length > 0 && (

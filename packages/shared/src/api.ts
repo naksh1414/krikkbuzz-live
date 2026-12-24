@@ -61,7 +61,7 @@ export const login = (email: string, password: string) =>
   request<AuthResult>('/auth/login', { body: { email, password } });
 export const signup = (email: string, password: string, name: string) =>
   request<AuthResult>('/auth/signup', { body: { email, password, name } });
-export const getMatches = () => request<{ matches: MatchSummary[] }>('/matches').then((r) => r.matches);
+export const getMatches = (signal?: AbortSignal) => request<{ matches: MatchSummary[] }>('/matches', { signal }).then((r) => r.matches);
 export const getMatch = (id: string) => request<MatchDetail>(m(id));
 export const getScorecard = (id: string) => request<FullScorecard>(`${m(id)}/scorecard`);
 export const getBalls = (id: string, since = 0) =>

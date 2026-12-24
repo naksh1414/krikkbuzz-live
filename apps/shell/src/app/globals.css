@@ -20,6 +20,11 @@ h1 { letter-spacing: -0.03em; }
 .seg button:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
 .grid3 { display: grid; gap: var(--sp-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); }
 .mcard { align-content: start; gap: var(--sp-3); padding: var(--sp-4); color: inherit; text-decoration: none; }
+.mcard .num, .mcard .big-score { font-variant-numeric: tabular-nums; }
+@keyframes score-flash { from { background-color: rgb(250 204 21 / 0.35); } to { background-color: transparent; } }
+.mcard.score-flash:not(.feature) { animation: score-flash 600ms ease-out; }
+.mcard.feature.score-flash { box-shadow: inset 0 0 0 999px rgb(255 255 255 / 0.18); }
+@media (prefers-reduced-motion: reduce) { .mcard.score-flash:not(.feature) { animation: none; } }
 .mcard h3 { margin: 0; font-size: var(--fs-md); }
 .sides { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--sp-2); }
 .side { display: grid; grid-template-columns: 2.5rem 1fr auto; align-items: center; gap: var(--sp-2); font-weight: var(--fw-semibold); }
