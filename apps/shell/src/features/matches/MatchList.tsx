@@ -37,14 +37,14 @@ function Sides({ m, win = -1 }: { m: MatchSummary; win?: number }) {
 function LiveCard({ m, feature, flash }: { m: MatchSummary; feature: boolean; flash: boolean }) {
   return (
     <li>
-      <article className={`${feature ? 'card mcard feature stack' : 'card mcard stack'}${flash ? ' score-flash' : ''}`}>
+      <article className={`${feature ? 'card mcard feature stack' : 'card mcard stack'}`}>
         <div className="row-between">
           <span className="live-tag"><span className="live-dot" />LIVE</span>
           <span className="muted">{m.teams ? m.title : 'Live match'}</span>
         </div>
         {sidesOf(m).length > 0 ? <Sides m={m} /> : <h3>{m.title}</h3>}
         {m.score ? (
-          <p className="num meter"><span className="big-score">{m.score.runs}/{m.score.wickets}</span> <span>{m.score.overs} ov</span> <span>RR {m.score.runRate.toFixed(2)}</span></p>
+          <p className="num meter"><span className={flash ? 'big-score score-flash' : 'big-score'}>{m.score.runs}/{m.score.wickets}</span> <span>{m.score.overs} ov</span> <span>RR {m.score.runRate.toFixed(2)}</span></p>
         ) : <p className="muted">Score not available yet</p>}
         {/* Cross-zone: plain anchors on purpose */}
         <div className="row">
