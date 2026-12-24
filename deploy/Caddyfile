@@ -1,21 +1,32 @@
-{$DOMAIN} {
+{
+	# staging CA toggle: set ACME_CA in .env while testing to avoid Let's Encrypt rate limits
+	acme_ca {$ACME_CA:https://acme-v02.api.letsencrypt.org/directory}
+	servers {
+		timeouts {
+			idle 2h
+		}
+	}
+}
+
+{$SITE_ADDRESS} {
 	encode zstd gzip
 
+	# ? = only when the upstream did not already set it (the api sets its own)
 	header {
-		Strict-Transport-Security "max-age=31536000; includeSubDomains"
-		X-Content-Type-Options nosniff
-		X-Frame-Options DENY
-		Referrer-Policy strict-origin-when-cross-origin
+		Strict-Transport-Security "max-age=31536000"
+		?X-Content-Type-Options nosniff
+		?X-Frame-Options DENY
+		?Referrer-Policy strict-origin-when-cross-origin
 		-Server
 	}
 
-	# flush_interval -1: no response buffering (live feed + websocket); upgrades pass through
+	# flush_interval -1: no buffering, so the live feed and websocket frames go out at once
 	handle /api/* {
 		reverse_proxy api:4000 {
 			flush_interval -1
 		}
 	}
-	handle /ws* {
+	handle /ws {
 		reverse_proxy api:4000 {
 			flush_interval -1
 		}

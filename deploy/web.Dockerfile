@@ -7,6 +7,11 @@ WORKDIR /repo
 
 FROM base AS build
 ARG APP
+# rewrites are baked in at build time, so point them at the compose service names
+ARG API_URL=http://api:4000
+ARG MATCH_URL=http://match:3001
+ARG PLAY_URL=http://play:3002
+ENV API_URL=$API_URL MATCH_URL=$MATCH_URL PLAY_URL=$PLAY_URL
 COPY . .
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
     pnpm install --frozen-lockfile --filter "${APP}..."
