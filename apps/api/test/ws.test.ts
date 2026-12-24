@@ -177,4 +177,35 @@ describe('ws replay', () => {
     await sleep(100);
     expect(c.msgs).toEqual([]);
   });
+
+  it('caps connections per IP; a closed one frees its slot', async () => {
+    await start({ maxPerIp: 2 });
+    const a = client('matchId=demo'); await a.opened;
+    await client('matchId=demo').opened;
+    expect(await refused(client('matchId=demo').ws)).toBe(429);
+    a.ws.close();
+    await sleep(100);
+    await client('matchId=demo').opened;
+  });
+
+  const closed = (ws: WebSocket) => new Promise<number>((r) => ws.on('close', (code) => r(code)));
+
+  it('frames over 4 KB close the socket (1009)', async () => {
+    await start();
+    const c = client('matchId=demo'); await c.opened;
+    const done = closed(c.ws);
+    c.ws.send('x'.repeat(5000));
+    expect(await done).toBe(1009);
+  });
+
+  it('more than 20 client messages in 10 s close with 1008', async () => {
+    await start();
+    const c = client('matchId=demo'); await c.opened;
+    const done = closed(c.ws);
+    for (let i = 0; i < 20; i++) c.ws.send('hi');
+    await sleep(100);
+    expect(c.ws.readyState).toBe(WebSocket.OPEN);
+    c.ws.send('hi');
+    expect(await done).toBe(1008);
+  });
 });

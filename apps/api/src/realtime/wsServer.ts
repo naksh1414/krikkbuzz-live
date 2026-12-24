@@ -3,17 +3,22 @@ import type { Duplex } from 'node:stream';
 import { WebSocketServer } from 'ws';
 import { ballEvents, ballsSince } from '../matches/ballStore.js';
 import type { Ball } from '../matches/types.js';
+import { createLimiter } from '../chat/rateLimit.js';
+import { config } from '../config.js';
 import { HttpError } from '../errors.js';
 import { parseSince } from '../matches/since.js';
 import { matchExists } from '../matches/repository.js';
 import { Hub } from './hub.js';
 
-export type WsOpts = { hub?: Hub; ballsSince?: (m: string, s: number) => Promise<Ball[]> };
+export type WsOpts = { hub?: Hub; ballsSince?: (m: string, s: number) => Promise<Ball[]>; maxPerIp?: number };
 
 export function attachWs(server: http.Server, opts: WsOpts = {}): void {
   const hub = opts.hub ?? new Hub();
   const load = opts.ballsSince ?? ballsSince;
-  const wss = new WebSocketServer({ noServer: true });
+  const maxPerIp = opts.maxPerIp ?? config.wsMaxPerIp;
+  const perIp = new Map<string, number>();
+  // clients only listen; larger frames are refused by ws itself (close 1009)
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 4096 });
 
   const onBall = (b: Ball) => hub.broadcast(b.matchId, { type: 'ball', ...b });
   ballEvents.on('ball', onBall);
@@ -34,6 +39,12 @@ export function attachWs(server: http.Server, opts: WsOpts = {}): void {
   server.on('upgrade', async (req, socket, head) => {
     const url = new URL(req.url ?? '/', 'http://x');
     if (url.pathname !== '/ws') return void socket.destroy();
+    // same rule as express 'trust proxy' 1: rightmost forwarded hop, else the peer
+    const ip = String(req.headers['x-forwarded-for'] ?? '').split(',').pop()!.trim() || req.socket.remoteAddress || '';
+    const n = perIp.get(ip) ?? 0;
+    if (n >= maxPerIp) return void refuse(socket, '429 Too Many Requests');
+    perIp.set(ip, n + 1); // reserved before the awaits below, so a burst cannot overshoot the cap
+    socket.once('close', () => { const m = (perIp.get(ip) ?? 1) - 1; if (m) perIp.set(ip, m); else perIp.delete(ip); });
     // browsers send Origin; non-browser clients omit it and pass
     const origin = req.headers.origin;
     if (origin) {
@@ -53,6 +64,8 @@ export function attachWs(server: http.Server, opts: WsOpts = {}): void {
       alive.add(ws);
       ws.on('pong', () => alive.add(ws));
       ws.on('error', () => ws.terminate());
+      const inbound = createLimiter(20, 10_000);
+      ws.on('message', () => { if (!inbound.allow('m')) ws.close(1008, 'too many messages'); });
       const matchId = id;
       let since: number;
       try { since = parseSince(url.searchParams.get('since') ?? undefined); }
