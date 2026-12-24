@@ -252,3 +252,9 @@ details.sc-line summary { cursor: pointer; min-height: var(--tap); display: flex
 .m-end-x:focus-visible { outline: 2px solid var(--c-accent); outline-offset: -4px; }
 .hero[data-compact] .m-end { inset-block-end: auto; top: calc(100% + var(--sp-2)); }
 .hero[data-compact] :is(.m-end-tag, .m-end-next) { display: none; }
+
+.sum-grid { display: grid; gap: var(--sp-3); grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 64rem) { .sum-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.sum-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
+.sum-list li { display: flex; gap: var(--sp-2); align-items: flex-start; overflow-wrap: anywhere; }
+.sum-ic { flex: none; width: 1rem; height: 1rem; margin-top: 0.2em; fill: none; stroke: var(--brand, currentColor); stroke-width: 2; stroke-linejoin: round; }

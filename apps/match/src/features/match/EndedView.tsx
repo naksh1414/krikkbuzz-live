@@ -7,6 +7,7 @@ import { battingSide } from '../scorecard/card';
 import { highlights, type Highlights } from '../scorecard/highlights';
 import { ScorecardPanel } from '../scorecard/ScorecardPanel';
 import { useScorecard } from '../scorecard/useScorecard';
+import { InningsSummary } from './InningsSummary';
 import { useTabs } from './useTabs';
 
 const TABS = [['card', 'Scorecard'], ['ask', 'Ask'], ['chart', 'Chart']] as const;
@@ -101,7 +102,7 @@ export function EndedView({ id, sum, detail, others }: { id: string; sum: MatchS
             tabIndex={t.tab === k ? 0 : -1} onClick={() => t.set(k)}>{label}</button>
         ))}
       </div>
-      <div id="panel-card" role="tabpanel" aria-labelledby="tab-card" hidden={t.tab !== 'card'}><ScorecardPanel sc={sc} detail={detail} now={NO_NOW} summary /></div>
+      <div id="panel-card" role="tabpanel" aria-labelledby="tab-card" hidden={t.tab !== 'card'}><div className="stack"><InningsSummary id={id} sum={sum} detail={detail} /><ScorecardPanel sc={sc} detail={detail} now={NO_NOW} summary /></div></div>
       <div id="panel-ask" role="tabpanel" aria-labelledby="tab-ask" hidden={t.tab !== 'ask'}><AskPanel id={id} ended /></div>
       <div id="panel-chart" role="tabpanel" aria-labelledby="tab-chart" hidden={t.tab !== 'chart'}>{t.seen.has('chart') && <ChartTab id={id} detail={detail} />}</div>
       {others.length > 0 && (

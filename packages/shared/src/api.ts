@@ -1,4 +1,4 @@
-import type { AuthResult, Ball, Bucket, ChatMsg, FullScorecard, MatchDetail, MatchSummary, NewsFeed, Prediction, Row } from './types';
+import type { AuthResult, Ball, Bucket, ChatMsg, FullScorecard, InningsSummary, MatchDetail, MatchSummary, NewsFeed, Prediction, Row } from './types';
 
 const TOKEN_KEY = 'krik_token';
 const BASE = '/api';
@@ -76,3 +76,11 @@ export const sendChat = (id: string, text: string) => request<unknown>(`${m(id)}
 export const ask = (id: string, question: string, signal?: AbortSignal) =>
   request<{ answer: string }>(`${m(id)}/ask`, { body: { question }, signal }).then((r) => r.answer);
 export const getNews = (limit = 8) => request<NewsFeed>(`/news?limit=${limit}`);
+
+/** Keeps only the newest cycle (a live id replays matches) and drops rows without highlights. */
+export const latestSummaries = (rows: InningsSummary[]): InningsSummary[] => {
+  const top = Math.max(-1, ...rows.map((r) => r.cycle));
+  return rows.filter((r) => r.cycle === top && Array.isArray(r.highlights) && r.highlights.length > 0).sort((a, b) => a.innings - b.innings);
+};
+export const getSummaries = (id: string, signal?: AbortSignal) =>
+  request<{ summaries: InningsSummary[] }>(`${m(id)}/summaries`, { signal }).then((r) => latestSummaries(r.summaries ?? []));

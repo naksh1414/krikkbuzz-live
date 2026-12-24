@@ -52,3 +52,5 @@ export type InningsCard = {
   bowling: BowlLine[]; fallOfWickets: FallOfWicket[]; didNotBat: string[];
 };
 export type FullScorecard = { innings: InningsCard[] };
+
+export type InningsSummary = { cycle: number; innings: number; text: string; highlights: string[] };
