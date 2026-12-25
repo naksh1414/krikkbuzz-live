@@ -31,10 +31,13 @@ export function openRouterCredits(apiKey: string | undefined, fetchFn: typeof fe
     }
   }
 
+  let inflight: Promise<OpenRouterCredits> | undefined;
+  const refresh = () => (inflight ??= load().then((v) => { cached = { v, exp: now() + ttl }; return v; }).finally(() => { inflight = undefined; }));
+
+  // stale-while-revalidate: once a value exists, a slow provider never delays the dashboard
   return async (): Promise<OpenRouterCredits> => {
-    if (cached && cached.exp > now()) return cached.v;
-    const v = await load();
-    cached = { v, exp: now() + ttl };
-    return v;
+    if (!cached) return refresh();
+    if (cached.exp <= now()) void refresh();
+    return cached.v;
   };
 }

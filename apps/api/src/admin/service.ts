@@ -15,7 +15,8 @@ import * as repo from './repository.js';
 const lastBallAt = new Map<string, number>();
 ballEvents.on('ball', (b: Ball) => lastBallAt.set(b.matchId, Date.now()));
 
-const loop = monitorEventLoopDelay({ resolution: 20 });
+const LOOP_RES_MS = 10;
+const loop = monitorEventLoopDelay({ resolution: LOOP_RES_MS }); // samples include the timer period itself, subtracted below
 loop.enable();
 
 type Env = Record<string, string | undefined>;
@@ -45,7 +46,7 @@ export class AdminService {
       system: {
         uptimeSec: Math.round(process.uptime()), node: process.version,
         memoryMb: { rss: mb(mem.rss), heapUsed: mb(mem.heapUsed), heapTotal: mb(mem.heapTotal) },
-        eventLoopLagMs: { mean: round(loop.mean / 1e6), p99: round(loop.percentile(99) / 1e6) },
+        eventLoopLagMs: { mean: lag(loop.mean), p99: lag(loop.percentile(99)) },
       },
       db: await soft('db', async () => ({ ok: true, latencyMs: await repo.dbPing() })),
       websockets: ws,
@@ -94,6 +95,12 @@ export class AdminService {
     };
   }
 
+  /** the three sections in one response, so the dashboard polls once per refresh */
+  async dashboard(limit: number): Promise<unknown> {
+    const [overview, ai, activity] = await Promise.all([soft('overview', () => this.overview()), soft('ai', () => this.ai()), soft('activity', () => this.activity(limit))]);
+    return { overview, ai, activity };
+  }
+
   async activity(limit: number): Promise<unknown> {
     return {
       generatedAt: new Date().toISOString(),
@@ -111,5 +118,6 @@ export class AdminService {
 
 const mb = (n: number) => Math.round(n / 1048576);
 const round = (n: number) => (Number.isFinite(n) ? Math.round(n * 10) / 10 : 0);
+const lag = (ns: number) => Math.max(0, round(ns / 1e6 - LOOP_RES_MS));
 const pick = (o: Record<string, number>, prefix: string) =>
   Object.fromEntries(Object.entries(o).filter(([k]) => k.startsWith(prefix)).map(([k, v]) => [k.slice(prefix.length), v]));

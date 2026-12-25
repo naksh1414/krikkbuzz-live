@@ -25,7 +25,7 @@ const fakeFetch = (async () => new Response(JSON.stringify(keyInfo), { status: 2
 const c = buildContainer({ authLimiter: { allow: () => true } });
 c.admin = new AdminService({ hub: c.hub, llm: c.llm, chat: c.chat, credits: openRouterCredits(process.env.OPENROUTER_API_KEY, fakeFetch), env: process.env });
 const app = buildApp({ container: c });
-const PATHS = ['/api/admin/overview', '/api/admin/ai', '/api/admin/activity?limit=10'];
+const PATHS = ['/api/admin/overview', '/api/admin/ai', '/api/admin/activity?limit=10', '/api/admin/dashboard?limit=10'];
 let admin = '', fan = '';
 
 beforeAll(async () => {
@@ -64,6 +64,12 @@ describe('admin endpoints', () => {
     expect(by.groq.credits).toBeNull();
   });
 
+  it('dashboard combines the three sections', async () => {
+    const r = await request(app).get('/api/admin/dashboard').set('Authorization', `Bearer ${admin}`);
+    expect(Object.keys(r.body)).toEqual(['overview', 'ai', 'activity']);
+    expect(r.body.ai.providers).toHaveLength(3);
+  });
+
   it('activity masks emails and clamps limit', async () => {
     const r = await request(app).get('/api/admin/activity?limit=5').set('Authorization', `Bearer ${admin}`);
     expect(r.body.signups[0].email).toBe('a***@b***');
@@ -81,14 +87,15 @@ describe('admin endpoints', () => {
 });
 
 describe('openRouterCredits', () => {
-  it('parses key info and caches it for the ttl', async () => {
+  it('parses key info, caches it for the ttl, then refreshes in the background', async () => {
     let n = 0, t = 0;
     const f = (async () => { n++; return new Response(JSON.stringify(keyInfo)); }) as unknown as typeof fetch;
     const read = openRouterCredits('k', f, { now: () => t });
     expect(await read()).toMatchObject({ status: 'ok', limit: 10, limitRemaining: 7.5, usageDaily: 0.5, isFreeTier: true });
     expect(JSON.stringify(await read())).not.toContain('label');
     t = 60_001;
-    await read();
+    await read(); // serves the cached value, refreshes in the background
+    await new Promise((r) => setTimeout(r, 0));
     expect(n).toBe(2);
   });
   it('401 is unavailable', async () => {
