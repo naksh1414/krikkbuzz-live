@@ -18,6 +18,7 @@ Live: https://krikbuzz-live-kia0.onrender.com (demo match id: `demo`)
 - [Test logins](#test-logins)
 - [Feature status](#feature-status)
 - [AI usage log](#ai-usage-log)
+- [Admin dashboard](#admin-dashboard)
 - [API contract](#api-contract)
 - [Configuration](#configuration)
 - [Tests](#tests)
@@ -113,6 +114,20 @@ No prompt contains personal data; user emails and tokens are never sent to a pro
 **During development**
 
 AI coding assistants helped with planning, implementation, tests, design review and writing. Everything they produced was read, run and tested before it was committed: unit and contract tests, a 66-test black-box QA suite, load tests, and manual browser checks. Places where AI output was wrong and had to be fixed included a retired model name that silently disabled the AI stage, a moderation blocklist that missed inflected words, a WebSocket origin check that broke behind a proxy, and a rate limit tuned too tight for a test client behind one IP.
+
+## Admin dashboard
+
+Log in as the admin and open `/admin` (an Admin link appears in the nav for admins only; fans see an admins-only notice and the page is not indexed). It refreshes every 5 seconds from one admin-only request, pauses while the tab is hidden and backs off when refreshes fail.
+
+- **System**: uptime, memory, event-loop lag, database round trip, WebSocket clients, row totals.
+- **Live matches**: score, ball sequence, cycle, archived cycles, last ball age (a stale warning on demo after 10 s) and clients per match.
+- **AI providers and credits**: per provider, whether a key is set (never the key), model, circuit state, our per-minute and per-day request budget, calls, failures, 429s, timeouts and latency, plus the last rate-limit headers the provider sent.
+- **Fallbacks and grounding**: how often each feature used its template or rejected an answer whose numbers were not in the data.
+- **Activity**: recent signups (emails masked), blocked chat attempts, predictions per minute, recent 429 and 5xx responses.
+
+About credits: Groq and Gemini free tiers have no balance API, so their numbers are our own budget counters, kept in memory since the API started. Only OpenRouter reports real credit (remaining, limit, usage), read from its key-info endpoint and cached for 60 seconds. Every figure on the page says whether it is counted here or provider reported.
+
+Endpoints: `GET /api/admin/overview`, `/api/admin/ai`, `/api/admin/activity?limit=50` and `/api/admin/dashboard` (all three in one response); admin only, 401 without a token, 403 for fans.
 
 ## API contract
 

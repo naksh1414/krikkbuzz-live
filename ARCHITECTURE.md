@@ -90,6 +90,10 @@ All model calls go through `LLMProvider { complete(...) }`. `FallbackProvider` t
 - **Summaries**: after each over and each innings, 2 to 3 sentences or highlights, same number check, template fallback.
 - **Budget**: priorities (Ask first, then moderation and summaries, then commentary, then the extra matches) decide who gets quota when it runs low.
 
+## Admin monitoring
+
+`admin/` follows the same routes, service and repository split. The service reads in-memory state that already exists (the hub's rooms, each provider's budget and circuit) plus small counters added where data was missing: `ai/metrics.ts` counts calls, failures, 429s, timeouts, latency and template fallbacks and keeps the last `x-ratelimit-*` headers per provider host; `ChatService` counts blocked attempts; a response hook keeps the last 200 429 and 5xx responses. Database figures are a few aggregate queries (overview cached for 2 s, predictions per minute on an index over `created_at`). Each section fails on its own, so one bad source never blanks the page. Counters are per process and reset on restart; OpenRouter credit comes from its key-info endpoint, cached 60 s and refreshed in the background. No key, prompt or full chat message is ever returned.
+
 ## Security and abuse controls
 
 JWT bearer auth with the role read from the database on each request. Auth throttles per email and per IP. Per-user limits on Ask, predictions and simulate and a global per-IP backstop. Idempotency keys make retried chat and prediction posts safe: the first request claims the key, a repeat replays the stored response, a different request with the same key gets 422. Security headers on API responses, WebSocket origin allow-list, request validation with zod at every boundary.
