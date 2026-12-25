@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { bump } from '../ai/metrics.js';
 import type { LLMProvider } from '../ai/provider.js';
 
 // shortcut: tiny starter list; load a maintained list from config when moderation matters
@@ -37,6 +38,7 @@ export async function moderate(text: string, llm?: LLMProvider): Promise<{ ok: b
     cache.set(key, { v, exp: Date.now() + TTL });
     return v;
   } catch {
+    bump('fallback.moderation');
     return { ok: true }; // LLM down or garbage: blocklist result decides
   }
 }

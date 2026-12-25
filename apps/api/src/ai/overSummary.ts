@@ -5,6 +5,7 @@ import { getMatch } from '../matches/repository.js';
 import type { Ball } from '../matches/types.js';
 import type { Broadcaster } from '../ports.js';
 import { numbersGrounded } from './grounding.js';
+import { bump } from './metrics.js';
 import type { LLMProvider } from './provider.js';
 
 const SYSTEM =
@@ -64,8 +65,11 @@ async function generate(llm: LLMProvider, d: OverData, timeoutMs: number, matchI
       new Promise<never>((_, rej) => { timer = setTimeout(() => rej(new Error('llm timeout')), timeoutMs); }),
     ]);
     const text = raw.trim().replace(/\s+/g, ' ');
-    return text && text.split(' ').length <= 45 && numbersGrounded(text, shown) ? { text, source: 'ai' } : fallback;
+    if (text && text.split(' ').length <= 45 && numbersGrounded(text, shown)) return { text, source: 'ai' };
+    bump('grounding.overSummary');
+    return fallback;
   } catch {
+    bump('fallback.overSummary');
     return fallback;
   } finally {
     clearTimeout(timer);

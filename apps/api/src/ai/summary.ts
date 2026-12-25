@@ -4,6 +4,7 @@ import { ballEvents } from '../matches/ballStore.js';
 import type { Ball } from '../matches/types.js';
 import type { Broadcaster } from '../ports.js';
 import { numbersGrounded } from './grounding.js';
+import { bump } from './metrics.js';
 import type { LLMProvider } from './provider.js';
 import { scorecard } from '../matches/scorecard.js';
 import { buildStats, type Stats } from './stats.js';
@@ -40,8 +41,11 @@ async function highlights(llm: LLMProvider, stats: Stats, timeoutMs: number): Pr
   try {
     const raw = await llm.complete({ system: SYSTEM, user: `STATS:\n${JSON.stringify(stats)}`, json: true, timeoutMs, priority: 'summary' });
     const h = shape.parse(JSON.parse(raw)).highlights;
-    return h.every((x) => numbersGrounded(x, stats)) ? h : templateHighlights(stats);
+    if (h.every((x) => numbersGrounded(x, stats))) return h;
+    bump('grounding.summary');
+    return templateHighlights(stats);
   } catch {
+    bump('fallback.summary');
     return templateHighlights(stats);
   }
 }

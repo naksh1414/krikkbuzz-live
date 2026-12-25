@@ -1,4 +1,6 @@
 // Composition root: the only place concrete implementations are chosen and wired.
+import { openRouterCredits } from './admin/credits.js';
+import { AdminService } from './admin/service.js';
 import { startCommentary } from './ai/commentary.js';
 import { startOverSummaries } from './ai/overSummary.js';
 import { startSummaries } from './ai/summary.js';
@@ -20,6 +22,7 @@ export type Container = {
   llm: LLMProvider;
   chat: ChatService;
   news: NewsService;
+  admin: AdminService;
   authLimiter: Limiter;
   authIpLimiter: Limiter;
   askLimiter: Limiter;
@@ -37,11 +40,13 @@ export function buildContainer(deps: Deps = {}): Container {
   const out: Broadcaster = deps.broadcaster ?? hub;
   const llm = deps.llm ?? createLlm(process.env);
   const sims = new Map<string, Simulator>();
+  const chat = new ChatService(out, createLimiter(5, 10_000), llm);
   return {
     hub,
     llm,
+    chat,
+    admin: new AdminService({ hub, llm, chat, credits: openRouterCredits(process.env.OPENROUTER_API_KEY), env: process.env }),
     news: new NewsService(httpFetcher(process.env.NEWS_FEED_URL || 'https://feeds.bbci.co.uk/sport/cricket/rss.xml'), sampleNews, process.env.NEWS_FEED_NAME || 'BBC Sport'),
-    chat: new ChatService(out, createLimiter(5, 10_000), llm),
     askLimiter: createLimiter(config.askRatePerMin, 60_000),
     askIpLimiter: createLimiter(config.askIpRatePerMin, 60_000),
     predictLimiter: createLimiter(config.predictRatePerMin, 60_000),

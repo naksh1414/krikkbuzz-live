@@ -9,6 +9,12 @@ const MAX_BUFFERED = 1 << 20; // shortcut: slow consumers are dropped, not queue
 export class Hub implements Broadcaster {
   private rooms = new Map<string, Set<Client>>();
 
+  /** open sockets per match room, for the admin dashboard */
+  counts(): { total: number; perMatch: Record<string, number> } {
+    const perMatch = Object.fromEntries([...this.rooms].map(([id, r]) => [id, r.size]));
+    return { total: Object.values(perMatch).reduce((n, k) => n + k, 0), perMatch };
+  }
+
   broadcast(matchId: string, msg: Msg): void {
     const room = this.rooms.get(matchId);
     if (!room) return;

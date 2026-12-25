@@ -3,6 +3,7 @@ import type { Ball } from '../matches/types.js';
 import type { Broadcaster } from '../ports.js';
 import { pool } from '../db/pool.js';
 import { numbersGrounded } from './grounding.js';
+import { bump } from './metrics.js';
 import type { LLMProvider } from './provider.js';
 
 const SYSTEM =
@@ -31,8 +32,11 @@ async function generate(llm: LLMProvider, b: Ball, timeoutMs: number): Promise<s
       new Promise<never>((_, rej) => { timer = setTimeout(() => rej(new Error('llm timeout')), timeoutMs); }),
     ]);
     const t = text.trim().replace(/\s+/g, ' ');
-    return t && t.length <= 240 && numbersGrounded(t, row(b)) ? t : templateCommentary(b);
+    if (t && t.length <= 240 && numbersGrounded(t, row(b))) return t;
+    bump('grounding.commentary');
+    return templateCommentary(b);
   } catch {
+    bump('fallback.commentary');
     return templateCommentary(b);
   } finally {
     clearTimeout(timer);

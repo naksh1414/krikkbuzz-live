@@ -1,8 +1,8 @@
 import { LlmBudget, type Priority } from './budget.js';
 import { FallbackProvider, type Entry } from './fallback.js';
-import { GeminiProvider } from './gemini.js';
-import { GroqProvider } from './groq.js';
-import { OpenRouterProvider } from './openrouter.js';
+import { GEMINI_DEFAULT_MODEL, GeminiProvider } from './gemini.js';
+import { GROQ_DEFAULT_MODEL, GroqProvider } from './groq.js';
+import { OPENROUTER_DEFAULT_MODEL, OpenRouterProvider } from './openrouter.js';
 
 export interface LLMProvider {
   complete(o: { system: string; user: string; json?: boolean; timeoutMs?: number; priority?: Priority }): Promise<string>;
@@ -15,10 +15,10 @@ export const unavailableProvider: LLMProvider = {
 
 type Env = Record<string, string | undefined>;
 // conservative per-provider free-tier budgets: [requests/min, requests/day]
-const KINDS: Record<string, { key: string; prefix: string; rpm: number; rpd: number; make(k: string, env: Env): LLMProvider }> = {
-  groq: { key: 'GROQ_API_KEY', prefix: 'GROQ', rpm: 8, rpd: 90, make: (apiKey, e) => new GroqProvider({ apiKey, model: e.GROQ_MODEL }) },
-  gemini: { key: 'GEMINI_API_KEY', prefix: 'GEMINI', rpm: 8, rpd: 200, make: (apiKey, e) => new GeminiProvider({ apiKey, model: e.GEMINI_MODEL }) },
-  openrouter: { key: 'OPENROUTER_API_KEY', prefix: 'OPENROUTER', rpm: 8, rpd: 40, make: (apiKey, e) => new OpenRouterProvider({ apiKey, model: e.OPENROUTER_MODEL }) },
+export const KINDS: Record<string, { key: string; prefix: string; rpm: number; rpd: number; model: string; make(k: string, env: Env): LLMProvider }> = {
+  groq: { key: 'GROQ_API_KEY', prefix: 'GROQ', rpm: 8, rpd: 90, model: GROQ_DEFAULT_MODEL, make: (apiKey, e) => new GroqProvider({ apiKey, model: e.GROQ_MODEL }) },
+  gemini: { key: 'GEMINI_API_KEY', prefix: 'GEMINI', rpm: 8, rpd: 200, model: GEMINI_DEFAULT_MODEL, make: (apiKey, e) => new GeminiProvider({ apiKey, model: e.GEMINI_MODEL }) },
+  openrouter: { key: 'OPENROUTER_API_KEY', prefix: 'OPENROUTER', rpm: 8, rpd: 40, model: OPENROUTER_DEFAULT_MODEL, make: (apiKey, e) => new OpenRouterProvider({ apiKey, model: e.OPENROUTER_MODEL }) },
 };
 
 export const providerNames = (env: Env): string[] => (env.LLM_PROVIDER ?? 'groq').split(',').map((s) => s.trim()).filter(Boolean);
@@ -42,7 +42,7 @@ export function createLlm(env: Env, warn: (m: string) => void = console.warn): L
       rpm: Number(env[`${k.prefix}_RPM`] ?? (name === 'groq' ? env.LLM_RPM : undefined)) || k.rpm,
       rpd: Number(env[`${k.prefix}_RPD`] ?? (name === 'groq' ? env.LLM_RPD : undefined)) || k.rpd,
     });
-    entries.push({ name, provider: budget, budget });
+    entries.push({ name, provider: budget, budget, model: env[`${k.prefix}_MODEL`] || k.model });
   }
   return entries.length ? new FallbackProvider(entries, { unconfigured }) : unavailableProvider;
 }

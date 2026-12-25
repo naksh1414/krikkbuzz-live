@@ -1,3 +1,4 @@
+import { recordRateHeaders } from './metrics.js';
 import type { LLMProvider } from './provider.js';
 
 type Req = Parameters<LLMProvider['complete']>[0];
@@ -13,6 +14,7 @@ export async function postJson(fetchFn: typeof fetch | undefined, url: string, h
       headers: { 'content-type': 'application/json', ...headers },
       body: JSON.stringify(body),
     });
+    recordRateHeaders(url, res.headers);
     if (!res.ok) {
       const ra = Number(res.headers?.get('retry-after'));
       throw Object.assign(new Error(`llm http ${res.status}`), { status: res.status, retryAfterMs: ra > 0 ? ra * 1000 : undefined });

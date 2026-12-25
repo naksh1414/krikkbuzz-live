@@ -1,4 +1,6 @@
 import express, { type Express } from 'express';
+import { trackHttpErrors } from './admin/httpLog.js';
+import { adminRoutes } from './admin/routes.js';
 import { aiRoutes } from './ai/routes.js';
 import { FallbackProvider } from './ai/fallback.js';
 import { requireAuth, requireRole } from './auth/middleware.js';
@@ -23,6 +25,7 @@ export function buildApp(deps: Deps & { container?: Container } = {}): Express {
     if (/%00/i.test(q.url)) return void r.status(404).json({ error: 'not found' }); // NUL cannot reach pg
     next();
   });
+  app.use(trackHttpErrors);
   app.use(express.json({ limit: '10kb' }));
   app.get('/api/health', (_q, r) => { r.json({ status: 'ok' }); });
   app.get('/api/health/llm', requireAuth, requireRole('admin'), (_q, r) => { r.json(c.llm instanceof FallbackProvider ? c.llm.status() : { budget: 'none' }); });
@@ -33,6 +36,7 @@ export function buildApp(deps: Deps & { container?: Container } = {}): Express {
   app.use('/api/matches', chatRoutes(c.chat));
   app.use('/api/matches', aiRoutes(c.llm, c.askLimiter, c.askIpLimiter));
   app.use('/api/news', newsRoutes(c.news));
+  app.use('/api/admin', adminRoutes(c.admin));
   app.use('/api', () => { throw new HttpError(404, { error: 'not found' }); });
   app.use(errorHandler);
   return app;

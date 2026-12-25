@@ -33,6 +33,8 @@ export class LlmBudget implements LLMProvider {
     return {
       minuteRemaining: this.rpm - this.min.length,
       dayRemaining: this.rpd - this.day.length,
+      minuteLimit: this.rpm,
+      dayLimit: this.rpd,
       circuit: t < this.openUntil ? ('open' as const) : ('closed' as const),
       circuitClosesInMs: Math.max(0, this.openUntil - t),
     };

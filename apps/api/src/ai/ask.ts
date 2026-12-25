@@ -1,5 +1,6 @@
 import { moderate } from '../chat/moderation.js';
 import { numbersGrounded } from './grounding.js';
+import { bump } from './metrics.js';
 import type { LLMProvider } from './provider.js';
 import type { Stats } from './stats.js';
 
@@ -24,11 +25,13 @@ export async function answerQuestion(q: string, stats: Stats, llm: LLMProvider):
       priority: 'ask',
     });
   } catch {
+    bump('fallback.ask');
     return BUSY; // provider down or rate limited: not the same as "data cannot answer"
   }
   try {
     const a = raw.trim();
-    if (!a || a.startsWith('REFUSE') || a.length > 500 || !numbersGrounded(a, stats)) return REFUSAL;
+    if (!a || a.startsWith('REFUSE') || a.length > 500) return REFUSAL;
+    if (!numbersGrounded(a, stats)) { bump('grounding.ask'); return REFUSAL; }
     // injected questions can steer wording, so model output is moderated like user text
     return (await moderate(a)).ok ? a : REFUSAL;
   } catch {
