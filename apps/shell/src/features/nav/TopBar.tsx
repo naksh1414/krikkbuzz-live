@@ -15,6 +15,7 @@ export function TopBar() {
       <span className="grow" />
       <nav aria-label="Main">
         {links.map((l) => <a key={l.href} className="nav-link" href={l.href}>{l.label}</a>)}
+        {user?.role === 'admin' && <a className="nav-link admin-link" href="/admin">Admin</a>}
         {home && <SearchToggle />}
         {user ? (
           <span className="user">

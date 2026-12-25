@@ -10,6 +10,7 @@ export function Nav() {
       <nav aria-label="Main">
         <a href="/match/demo">Match</a>
         <a href="/play/demo">Play</a>
+        {user?.role === 'admin' && <a href="/admin">Admin</a>}
         {user ? (
           <button type="button" className="link" onClick={() => { clearSession(); location.assign('/'); }}>
             Log out ({user.name})
